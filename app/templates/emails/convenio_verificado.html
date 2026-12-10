@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% block titulo %}¡Tu convenio está activo!{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ user.name.split()[0] }}. Verificamos que perteneces a <strong>{{ user.convenio.nombre }}</strong>.</p>
+<p>Desde ahora tienes <strong>{{ user.convenio.descuento }} % de descuento</strong> en todos nuestros servicios. Se aplica automáticamente al reservar, también en las citas que ya tenías agendadas.</p>
+<p style="color:#8a7679;font-size:14px;">Este descuento es permanente y reemplaza al descuento por fidelidad (no se acumulan).</p>
+{% endblock %}
+{% block boton %}Reservar una cita{% endblock %}

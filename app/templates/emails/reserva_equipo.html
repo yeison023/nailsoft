@@ -5,6 +5,12 @@
 <p>{% if para == 'manicurista' %}Hola, {{ r.manicurista.name.split()[0] }}. Tienes una cita nueva{% else %}Se registró una cita nueva con {{ r.manicurista.name }}{% endif %}{% if r.status.name == 'PENDIENTE' %}, pendiente de confirmación{% else %}, ya confirmada{% endif %}.</p>
 {% set mostrar_cliente = True %}
 {% include "emails/_detalle.html" %}
+{% if r.espera_abono %}
+<p style="margin:18px 0;padding:14px 16px;background:#f6ecd6;border-radius:12px;color:#6e5019;">
+  Esta clienta tiene una sanción por cancelación tardía: <strong>confirma la cita solo cuando recibas el abono de {{ r.abono_requerido|currency }}</strong>.
+</p>
+{% endif %}
+{% if r.client.convenio_vigente %}<p style="color:#8a7679;font-size:14px;">Clienta con convenio {{ r.client.convenio_vigente.sigla }}.</p>{% endif %}
 {% endblock %}
 {% block boton %}{{ 'Ver mi agenda' if para == 'manicurista' else 'Ver reservas' }}{% endblock %}
 {% block nota %}{% if r.status.name == 'PENDIENTE' %}La clienta recibirá un correo en cuanto la cita se confirme o se rechace.{% endif %}{% endblock %}

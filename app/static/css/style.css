@@ -403,3 +403,18 @@ details.table-view summary { cursor: pointer; color: var(--yq-ink-2); font-size:
 .fid-condiciones li::marker { color: var(--yq-rose); font-weight: 500; }
 .site-footer .footer-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--yq-rose-soft); }
 .site-footer .footer-link:hover { color: var(--yq-rose); }
+
+/* ---------- Abonos y cancelaciones ---------- */
+.appt-aviso { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap;
+  margin-top: .6rem; padding: .55rem .8rem; border-radius: var(--yq-radius-sm); background: #f6ecd6; color: #6e5019; font-size: .88rem; }
+.appt-aviso i { margin-right: .35rem; }
+.pill-cancelado { background: #efe9ea; color: #7a666a; }
+.convenio-card { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; border: 1px solid var(--yq-border); border-radius: var(--yq-radius-sm); height: 100%; }
+.convenio-card > div { flex: 1; }
+.convenio-pct { font-family: var(--yq-serif); font-size: 1.7rem; font-weight: 600; color: var(--yq-rose); }
+/* Menú con muchos enlaces (panel de administración) en pantallas medianas: más compacto. */
+@media (min-width: 992px) and (max-width: 1299.98px) {
+  .site-nav .nav-link { letter-spacing: .08em; padding-left: .55rem !important; padding-right: .55rem !important; }
+  .site-nav .nav-link i { display: none; }
+  .site-nav .user-chip span:not(.avatar) { display: none; }
+}

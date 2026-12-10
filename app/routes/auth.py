@@ -5,8 +5,9 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from app.extensions import db
 from app.models.enums import RoleEnum
+from app.models.convenio import Convenio
 from app.models.user import User
-from app.services import notificaciones
+from app.services import convenios, notificaciones
 from app.utils.forms import limpiar, normalizar_email, validar_usuario
 from app.utils.tokens import leer_token
 
@@ -70,22 +71,31 @@ def register():
             errores.append("Las contraseñas no coinciden.")
         if not errores and User.query.filter_by(email=email).first():
             errores.append("Ya existe una cuenta con ese correo.")
+        convenio = None
+        try:
+            convenio = convenios.convenio_desde_form(request.form.get("convenio"))
+        except convenios.ConvenioError as e:
+            errores.append(str(e))
 
         if errores:
             for e in errores:
                 flash(e, "danger")
-            return render_template("auth/register.html", form=request.form), 400
+            return render_template("auth/register.html", form=request.form, convenios=Convenio.activos()), 400
 
         user = User(name=name, email=email, cellphone=phone, role=RoleEnum.CLIENTE)
         user.set_password(password)
+        if convenio:
+            convenios.solicitar(user, convenio)
         db.session.add(user)
         db.session.commit()
 
         notificaciones.bienvenida(user)
+        if convenio:
+            notificaciones.convenio_solicitado(user)
         flash("Tu cuenta está lista. Ya puedes ingresar.", "success")
         return redirect(url_for("auth.login"))
 
-    return render_template("auth/register.html", form={})
+    return render_template("auth/register.html", form={}, convenios=Convenio.activos())
 
 
 # ===============================

@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% block titulo %}Convenio por verificar{% endblock %}
+{% block cuerpo %}
+<p><strong>{{ user.name }}</strong> indicó que pertenece a <strong>{{ user.convenio.nombre }} ({{ user.convenio.sigla }})</strong>.</p>
+<p>Verifica su carné (en su próxima cita o por WhatsApp) y marca el convenio como verificado para activar su {{ user.convenio.descuento }} % de descuento.</p>
+<p style="color:#8a7679;font-size:14px;">Correo: {{ user.email }}{% if user.cellphone %} · Celular: {{ user.cellphone }}{% endif %}</p>
+{% endblock %}
+{% block boton %}Ver convenios{% endblock %}

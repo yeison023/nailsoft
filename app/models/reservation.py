@@ -35,6 +35,16 @@ class Reservation(db.Model):
     recargo_domicilio = db.Column(db.Integer, nullable=False, default=0)
     # Descuento por fidelidad (en pesos, sobre el precio del servicio). Ver app/services/fidelidad.py.
     descuento_fidelidad = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    # Descuento por convenio institucional (no se acumula con el de fidelidad).
+    descuento_convenio = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    # Sanción por una cancelación tardía anterior, cobrada en esta cita.
+    sancion = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    # Abono que la clienta debe enviar antes de que se confirme la cita (por tener sanción).
+    abono_requerido = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    abono_recibido = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Cancelación por parte de la clienta
+    cancelada_en = db.Column(db.DateTime)
+    cancelacion_tardia = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
@@ -48,7 +58,16 @@ class Reservation(db.Model):
 
     @property
     def total(self):
-        return (self.precio_servicio or 0) + (self.recargo_domicilio or 0) - (self.descuento_fidelidad or 0)
+        return ((self.precio_servicio or 0) + (self.recargo_domicilio or 0) + (self.sancion or 0)
+                - (self.descuento_fidelidad or 0) - (self.descuento_convenio or 0))
+
+    @property
+    def descuentos(self):
+        return (self.descuento_fidelidad or 0) + (self.descuento_convenio or 0)
+
+    @property
+    def espera_abono(self):
+        return bool(self.abono_requerido) and not self.abono_recibido
 
     @property
     def es_domicilio(self):

@@ -14,6 +14,15 @@
     <td style="padding:10px 16px;color:#3f2e31;{% if not loop.first %}border-top:1px solid #f5ebe8;{% endif %}">{{ valor }}</td>
   </tr>
   {% endfor %}
+  {% set extras = [] %}
+  {% if r.descuento_convenio %}{% set extras = extras + [('Descuento convenio', '− ' ~ (r.descuento_convenio|currency), '#94606b')] %}{% endif %}
+  {% if r.sancion %}{% set extras = extras + [('Sanción por cancelación', r.sancion|currency, '#3f2e31')] %}{% endif %}
+  {% for etiqueta, valor, color in extras %}
+  <tr>
+    <td style="padding:10px 16px;border-top:1px solid #f5ebe8;color:#8a7679;">{{ etiqueta }}</td>
+    <td style="padding:10px 16px;border-top:1px solid #f5ebe8;color:{{ color }};font-variant-numeric:lining-nums;">{{ valor }}</td>
+  </tr>
+  {% endfor %}
   {% if r.descuento_fidelidad %}
   <tr>
     <td style="padding:10px 16px;border-top:1px solid #f5ebe8;color:#8a7679;">Descuento fidelidad</td>

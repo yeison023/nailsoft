@@ -15,14 +15,14 @@
           <thead><tr><th>Fecha</th><th>Clienta</th><th>Servicio</th><th>Manicurista</th><th>Lugar</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead>
           <tbody>
             {% for r in reservas %}
-              <tr class="{% if r.status == ReservationStatus.RECHAZADO %}row-muted{% endif %}">
+              <tr class="{% if r.status in [ReservationStatus.RECHAZADO, ReservationStatus.CANCELADO] %}row-muted{% endif %}">
                 <td class="text-nowrap">{{ r.date.strftime('%d/%m/%Y') }}<span class="sub">{{ r.time.strftime('%H:%M') }} – {{ r.end_time.strftime('%H:%M') }}</span></td>
                 <td>{{ r.client.name }}<span class="sub">{{ r.cellphone or r.client.email }}</span></td>
                 <td>{{ r.service.nombre }}</td>
                 <td>{{ r.manicurista.name }}</td>
                 <td>{{ lugar(r) }}{% if r.es_domicilio %}<span class="sub">{{ r.address }}</span>{% endif %}</td>
                 <td>{{ estado(r.status) }}</td>
-                <td class="num">{{ r.total|currency }}{% if r.descuento_fidelidad %}<span class="sub text-rose"><i class="bi bi-gift"></i> fidelidad</span>{% endif %}</td>
+                <td class="num">{{ r.total|currency }}{% if r.descuento_fidelidad %}<span class="sub text-rose"><i class="bi bi-gift"></i> fidelidad</span>{% endif %}{% if r.descuento_convenio %}<span class="sub text-rose"><i class="bi bi-patch-check"></i> convenio</span>{% endif %}{% if r.sancion %}<span class="sub">incl. sanción</span>{% endif %}{% if r.espera_abono %}<span class="sub" style="color:#8a6420"><i class="bi bi-wallet2"></i> abono pendiente</span>{% endif %}</td>
                 <td class="text-end text-nowrap">
                   <a href="{{ url_for('admin.editar_reserva', id=r.id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i>Editar</a>
                   <form method="POST" action="{{ url_for('admin.eliminar_reserva', id=r.id) }}" class="d-inline"

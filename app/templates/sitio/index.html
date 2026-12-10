@@ -67,7 +67,9 @@
       <div class="eyebrow">Carta de servicios</div>
       <h2>Servicios y precios</h2>
       <p>Precios en pesos colombianos.{% if reglas_spa().permite_domicilio %} El servicio a domicilio tiene un recargo de {{ reglas_spa().recargo_domicilio|currency }}.{% endif %}
-        {% if reglas_spa().fidelidad_activa %}<br><i class="bi bi-gift"></i> Después de {{ reglas_spa().fidelidad_cantidad }} citas del mismo servicio, la siguiente tiene {{ reglas_spa().fidelidad_descuento }} % de descuento. <a href="{{ url_for('public.fidelidad') }}">Ver condiciones</a>{% endif %}</p>
+        {% if reglas_spa().fidelidad_activa %}<br><i class="bi bi-gift"></i> Después de {{ reglas_spa().fidelidad_cantidad }} citas del mismo servicio, la siguiente tiene {{ reglas_spa().fidelidad_descuento }} % de descuento. <a href="{{ url_for('public.fidelidad') }}">Ver condiciones</a>{% endif %}
+        {% set convs = convenios_activos() %}
+        {% if convs %}<br><i class="bi bi-mortarboard"></i> Convenio {{ convs|map(attribute='sigla')|join(' y ') }}: descuento permanente para su comunidad. <a href="{{ url_for('public.fidelidad') }}#convenios">Ver más</a>{% endif %}</p>
     </div>
     <div class="row justify-content-center">
       <div class="col-lg-8">

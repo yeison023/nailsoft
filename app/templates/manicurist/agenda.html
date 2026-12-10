@@ -10,11 +10,13 @@
 {% macro acciones(r) %}
   <div class="d-flex flex-wrap gap-1 justify-content-end">
     {% if r.status == ReservationStatus.PENDIENTE %}
-      <button class="btn btn-outline-primary btn-sm" data-estado="CONFIRMADO" data-id="{{ r.id }}"><i class="bi bi-check2"></i>Confirmar</button>
+      <button class="btn btn-outline-primary btn-sm" data-estado="CONFIRMADO" data-id="{{ r.id }}" data-abono="{{ r.abono_requerido if r.espera_abono else 0 }}"><i class="bi bi-check2"></i>{{ 'Confirmar abono' if r.espera_abono else 'Confirmar' }}</button>
       <button class="btn btn-danger-soft btn-sm" data-estado="RECHAZADO" data-id="{{ r.id }}">Rechazar</button>
     {% elif r.status == ReservationStatus.CONFIRMADO %}
       <button class="btn btn-outline-primary btn-sm" data-estado="FINALIZADO" data-id="{{ r.id }}"><i class="bi bi-check2-all"></i>Finalizar</button>
       <button class="btn btn-ghost btn-sm" data-estado="PENDIENTE" data-id="{{ r.id }}">Dejar pendiente</button>
+    {% elif r.status == ReservationStatus.CANCELADO %}
+      <span class="small text-2">Cancelada por la clienta</span>
     {% else %}
       <button class="btn btn-ghost btn-sm" data-estado="PENDIENTE" data-id="{{ r.id }}">Reabrir</button>
     {% endif %}
@@ -34,6 +36,7 @@
           <span><i style="background:#4a5590"></i>Confirmada</span>
           <span><i style="background:#2f6b4a"></i>Finalizada</span>
           <span><i style="background:#8f7d80"></i>Rechazada</span>
+          <span><i style="background:#b3a3a6"></i>Cancelada</span>
         </div>
       </div>
     </div>
@@ -46,13 +49,13 @@
           <thead><tr><th>Fecha</th><th>Clienta</th><th>Servicio</th><th>Lugar</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead>
           <tbody>
             {% for r in reservations %}
-              <tr class="{% if r.status == ReservationStatus.RECHAZADO %}row-muted{% endif %}">
+              <tr class="{% if r.status in [ReservationStatus.RECHAZADO, ReservationStatus.CANCELADO] %}row-muted{% endif %}">
                 <td class="text-nowrap">{{ r.date.strftime('%d/%m/%Y') }}<span class="sub">{{ r.time.strftime('%H:%M') }} – {{ r.end_time.strftime('%H:%M') }}</span></td>
-                <td>{{ r.client.name }}<span class="sub">{{ r.cellphone or r.client.cellphone or '' }}</span></td>
+                <td>{{ r.client.name }}{% if r.client.convenio_vigente %} <span class="pill pill-neutral no-dot">{{ r.client.convenio_vigente.sigla }}</span>{% endif %}<span class="sub">{{ r.cellphone or r.client.cellphone or '' }}</span></td>
                 <td>{{ r.service.nombre }}</td>
                 <td>{{ lugar(r) }}{% if r.es_domicilio %}<span class="sub">{{ r.address }}</span>{% endif %}</td>
                 <td>{{ estado(r.status) }}</td>
-                <td class="num">{{ r.total|currency }}{% if r.descuento_fidelidad %}<span class="sub text-rose"><i class="bi bi-gift"></i> fidelidad</span>{% endif %}</td>
+                <td class="num">{{ r.total|currency }}{% if r.descuento_fidelidad %}<span class="sub text-rose"><i class="bi bi-gift"></i> fidelidad</span>{% endif %}{% if r.descuento_convenio %}<span class="sub text-rose"><i class="bi bi-patch-check"></i> convenio</span>{% endif %}{% if r.sancion %}<span class="sub">incl. {{ r.sancion|currency }} sanción</span>{% endif %}{% if r.espera_abono %}<span class="sub" style="color:#8a6420"><i class="bi bi-wallet2"></i> abono {{ r.abono_requerido|currency }} pendiente</span>{% endif %}</td>
                 <td>{{ acciones(r) }}</td>
               </tr>
             {% endfor %}
@@ -80,6 +83,7 @@
           <dt>Celular</dt><dd id="m-telefono"></dd>
           <dt>Lugar</dt><dd id="m-lugar"></dd>
           <dt>Total</dt><dd class="fw-medium" id="m-precio"></dd>
+          <dt id="m-abono-l" hidden>Abono</dt><dd id="m-abono" hidden style="color:#8a6420"></dd>
         </dl>
       </div>
       <div class="modal-footer justify-content-between">
@@ -98,19 +102,27 @@
 {% block scripts %}
 <script>
 (function () {
-  const ETIQUETAS = { PENDIENTE: 'Pendiente', CONFIRMADO: 'Confirmada', RECHAZADO: 'Rechazada', FINALIZADO: 'Finalizada' };
+  const ETIQUETAS = { PENDIENTE: 'Pendiente', CONFIRMADO: 'Confirmada', RECHAZADO: 'Rechazada', FINALIZADO: 'Finalizada', CANCELADO: 'Cancelada por la clienta' };
+  const moneda = (v) => '$' + Number(v).toLocaleString('es-CO');
+  let abonoSeleccion = 0;
   const urlEstado = '{{ url_for("manicurist.cambiar_estado_ajax") }}';
   let seleccion = null;
 
-  function cambiarEstado(id, estado) {
-    postJSON(urlEstado, { id: Number(id), estado })
+  // Una cita con abono pendiente solo se confirma después de que la manicurista lo recibe.
+  function cambiarEstado(id, estado, abono) {
+    let abonoRecibido = false;
+    if (estado === 'CONFIRMADO' && Number(abono) > 0) {
+      if (!confirm(`Esta clienta debe enviar un abono de ${moneda(abono)} por tener una sanción.\n\n¿Ya recibiste el abono?`)) return;
+      abonoRecibido = true;
+    }
+    postJSON(urlEstado, { id: Number(id), estado, abono_recibido: abonoRecibido })
       .then(() => location.reload())
       .catch((err) => alert(err.message));
   }
   document.querySelectorAll('[data-estado]').forEach((b) =>
-    b.addEventListener('click', () => cambiarEstado(b.dataset.id, b.dataset.estado)));
+    b.addEventListener('click', () => cambiarEstado(b.dataset.id, b.dataset.estado, b.dataset.abono)));
   document.querySelectorAll('[data-modal-estado]').forEach((b) =>
-    b.addEventListener('click', () => cambiarEstado(seleccion, b.dataset.modalEstado)));
+    b.addEventListener('click', () => cambiarEstado(seleccion, b.dataset.modalEstado, abonoSeleccion)));
 
   const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
     locale: 'es',
@@ -150,8 +162,14 @@
       set('m-servicio', e.servicio);
       set('m-telefono', e.telefono || '—');
       set('m-lugar', e.direccion ? `${e.lugar}: ${e.direccion}` : e.lugar);
-      set('m-precio', '$' + Number(e.precio).toLocaleString('es-CO'));
-      document.querySelectorAll('[data-modal-estado]').forEach((b) => { b.hidden = b.dataset.modalEstado === e.estado; });
+      set('m-precio', moneda(e.precio) + (e.convenio ? ` · convenio ${e.convenio}` : ''));
+      abonoSeleccion = e.abono || 0;
+      document.getElementById('m-abono').hidden = document.getElementById('m-abono-l').hidden = !abonoSeleccion;
+      set('m-abono', abonoSeleccion ? `${moneda(abonoSeleccion)} pendiente (confírmalo al recibirlo)` : '');
+      // Las citas canceladas por la clienta no se cambian desde aquí.
+      document.querySelectorAll('[data-modal-estado]').forEach((b) => {
+        b.hidden = b.dataset.modalEstado === e.estado || e.estado === 'CANCELADO';
+      });
       bootstrap.Modal.getOrCreateInstance(document.getElementById('reservaModal')).show();
     },
 

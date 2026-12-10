@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, redirect, render_template, url_for
 
 from app.models.service import Service
 
@@ -46,7 +46,13 @@ def fidelidad():
     ejemplo = (Service.query.filter_by(activo=True).filter(Service.nombre.ilike('%semipermanente%'))
                .order_by(Service.precio).first()
                or Service.query.filter_by(activo=True).order_by(Service.precio.desc()).first())
-    return render_template('sitio/fidelidad.html', ejemplo=ejemplo)
+    from app.models.convenio import Convenio
+    return render_template('sitio/fidelidad.html', ejemplo=ejemplo, convenios=Convenio.activos())
+
+
+@bp.route('/condiciones')
+def condiciones():
+    return redirect(url_for('public.fidelidad'))
 
 
 @bp.route('/servicios/<int:id>/imagen')

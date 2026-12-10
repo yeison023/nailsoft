@@ -7,7 +7,7 @@ from sqlalchemy import extract, func
 
 from app.extensions import db
 from app.models.ajustes import Ajustes, HorarioAtencion
-from app.models.enums import ReservationStatus, RoleEnum
+from app.models.enums import ESTADOS_INACTIVOS, ReservationStatus, RoleEnum
 from app.models.reservation import Reservation
 from app.models.service import Service
 from app.models.user import User
@@ -166,11 +166,12 @@ def dashboard():
 
     reservas_mes = dict(
         db.session.query(mes, func.count(Reservation.id))
-        .filter(filtro_anio, Reservation.status != ReservationStatus.RECHAZADO)
+        .filter(filtro_anio, Reservation.status.notin_(ESTADOS_INACTIVOS))
         .group_by(mes).all()
     )
     ingresos_mes = dict(
-        db.session.query(mes, func.sum(Reservation.precio_servicio + Reservation.recargo_domicilio - Reservation.descuento_fidelidad))
+        db.session.query(mes, func.sum(Reservation.precio_servicio + Reservation.recargo_domicilio + Reservation.sancion
+                                 - Reservation.descuento_fidelidad - Reservation.descuento_convenio))
         .filter(filtro_anio, Reservation.status == ReservationStatus.FINALIZADO)
         .group_by(mes).all()
     )
@@ -308,7 +309,7 @@ def activar_usuario(id):
 @bp.route("/reservas")
 def reservas():
     reservas = Reservation.query.order_by(Reservation.date.desc(), Reservation.time).all()
-    total = sum(r.total for r in reservas if r.status != ReservationStatus.RECHAZADO)
+    total = sum(r.total for r in reservas if r.status not in ESTADOS_INACTIVOS)
     return render_template("admin/reservas.html", reservas=reservas, total=total)
 
 
@@ -316,6 +317,8 @@ def reservas():
 def eliminar_reserva(id):
     reserva = db.get_or_404(Reservation, id)
     datos = notificaciones.datos_para_cancelacion(reserva)
+    from app.services.reservas import devolver_sancion
+    devolver_sancion(reserva)   # si cobraba una sanción, vuelve a quedar pendiente
     db.session.delete(reserva)
     db.session.commit()
     # Solo se avisa si la cita seguía vigente y no había pasado.
@@ -338,8 +341,11 @@ def editar_reserva(id):
         antes = notificaciones.Foto.de(reserva)
         try:
             nuevo_estado = request.form.get("status")
+            abono = request.form.get("abono_recibido") == "on"
+            if reserva.abono_requerido and abono:
+                reserva.abono_recibido = True
             if nuevo_estado and nuevo_estado != reserva.status.name:
-                cambiar_estado(reserva, nuevo_estado)
+                cambiar_estado(reserva, nuevo_estado, abono_recibido=abono)
             aplicar_reserva(
                 reserva,
                 fecha=parse_fecha(request.form.get("date")),
@@ -409,6 +415,9 @@ def ajustes():
             fid_cantidad = _entero_form(request.form.get("fidelidad_cantidad"), "La cantidad de citas para el descuento", 1, 50)
             fid_descuento = _entero_form(request.form.get("fidelidad_descuento"), "El descuento por fidelidad", 1, 100)
             fid_dias = _entero_form(request.form.get("fidelidad_dias"), "El plazo entre citas", 1, 365)
+            canc_horas = _entero_form(request.form.get("cancelacion_horas"), "Las horas para cancelar sin sanción", 0, 168)
+            sancion = _entero_form(request.form.get("sancion_valor"), "La sanción", 0, 1_000_000)
+            abono_pct = _entero_form(request.form.get("abono_porcentaje"), "El abono", 0, 100)
         except ValueError as e:
             flash(str(e), "danger")
             return render_template("admin/ajustes.html", reglas=reglas, semana=semana, form=request.form), 400
@@ -423,6 +432,9 @@ def ajustes():
         reglas.fidelidad_cantidad = fid_cantidad
         reglas.fidelidad_descuento = fid_descuento
         reglas.fidelidad_dias = fid_dias
+        reglas.cancelacion_horas = canc_horas
+        reglas.sancion_valor = sancion
+        reglas.abono_porcentaje = abono_pct
         db.session.commit()
         flash("Reglas del spa actualizadas. Las reservas que ya existen conservan su precio y horario.", "success")
         return redirect(url_for("admin.ajustes"))

@@ -9,9 +9,24 @@
 {% set abiertos = semana|selectattr('abierto')|list %}
 {% set hora_min = abiertos|map(attribute='apertura')|min %}
 {% set hora_max = abiertos|map(attribute='cierre')|max %}
+{% set conv = current_user.convenio_vigente %}
+{% set sancion = current_user.sancion_pendiente or 0 %}
 <div class="page">
   <div class="container">
     {{ page_head('Nueva cita', 'Reserva tu cita', 'Hola, ' ~ current_user.name.split()[0] ~ '. Elige tu servicio, el día y la hora.') }}
+
+    {% if sancion %}
+      <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle"></i>
+        <div>Por una cancelación con menos de {{ reglas.cancelacion_horas }} horas de anticipación, a esta cita se suma una sanción de
+          <strong>{{ sancion|currency }}</strong>. La cita quedará <strong>pendiente</strong> hasta que envíes por WhatsApp un abono del
+          {{ reglas.abono_porcentaje }} % del servicio y el spa lo confirme. <a href="{{ url_for('public.fidelidad') }}#cancelaciones">Ver la política</a>.</div>
+      </div>
+    {% endif %}
+    {% if conv %}
+      <div class="alert alert-success" role="alert"><i class="bi bi-patch-check"></i>
+        <div>Tu convenio <strong>{{ conv.sigla }}</strong> te da {{ conv.descuento }} % de descuento en todos los servicios.</div></div>
+    {% endif %}
 
     {% if not services or not manicurists %}
       <div class="card-yq">{{ vacio('calendar2-x', 'Aún no hay agenda disponible', 'Por ahora no hay servicios o manicuristas disponibles. Intenta más tarde.') }}</div>
@@ -27,7 +42,7 @@
             {% for s in services %}
               <div class="col-sm-6">
                 <label class="choice">
-                  <input type="radio" name="service" value="{{ s.id }}" data-nombre="{{ s.nombre }}" data-precio="{{ s.precio }}" data-duracion="{{ s.duracion }}" data-descuento="{{ (s.precio * reglas.fidelidad_descuento / 100)|round|int if s.id in con_descuento else 0 }}" data-limite="{{ con_descuento[s.id].isoformat() if con_descuento.get(s.id) else '' }}"
+                  <input type="radio" name="service" value="{{ s.id }}" data-nombre="{{ s.nombre }}" data-precio="{{ s.precio }}" data-duracion="{{ s.duracion }}" data-descuento="{{ (s.precio * conv.descuento / 100)|round|int if conv else (s.precio * reglas.fidelidad_descuento / 100)|round|int if s.id in con_descuento else 0 }}" data-tipo-descuento="{{ 'Convenio ' ~ conv.sigla if conv else 'Fidelidad' }}" data-limite="{{ con_descuento[s.id].isoformat() if con_descuento.get(s.id) else '' }}"
                          {% if servicio_sel == s.id|string %}checked{% endif %} required>
                   <span class="box d-flex justify-content-between align-items-center gap-2">
                     {% if s.tiene_imagen %}{{ foto_servicio(s, 'svc-thumb') }}{% endif %}
@@ -110,12 +125,14 @@
               <dt>Con</dt><dd id="r-mani">—</dd>
               <dt id="r-recargo-l" hidden>Domicilio</dt><dd id="r-recargo" hidden>{{ reglas.recargo_domicilio|currency }}</dd>
               <dt id="r-desc-l" hidden>Fidelidad</dt><dd id="r-desc" class="text-rose" hidden>—</dd>
+              {% if sancion %}<dt>Sanción</dt><dd>{{ sancion|currency }}</dd>{% endif %}
             </dl>
             <p class="form-text text-rose mb-0" id="r-desc-aviso" hidden></p>
             <div class="total"><span class="text-2">Total</span><strong class="tabular" id="r-total">—</strong></div>
+            {% if sancion %}<div class="d-flex justify-content-between small mt-2"><span class="text-2">Abono para confirmar ({{ reglas.abono_porcentaje }} %)</span><strong class="tabular" id="r-abono">—</strong></div>{% endif %}
             <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Confirmar reserva</button>
             {% if reglas.fidelidad_activa %}<p class="form-text text-center mt-3 mb-0"><i class="bi bi-gift"></i> <a href="{{ url_for('public.fidelidad') }}" target="_blank">Descuento por fidelidad: condiciones</a></p>{% endif %}
-            <p class="form-text text-center mt-2 mb-0">{{ 'Tu cita quedará confirmada al instante.' if reglas.confirmacion_automatica else 'Tu cita quedará pendiente hasta que el spa la confirme.' }}</p>
+            <p class="form-text text-center mt-2 mb-0">{{ 'Tu cita quedará pendiente hasta que el spa confirme tu abono.' if sancion else 'Tu cita quedará confirmada al instante.' if reglas.confirmacion_automatica else 'Tu cita quedará pendiente hasta que el spa la confirme.' }}</p>
           </div>
         </div>
       </div>
@@ -131,6 +148,8 @@
   const form = document.getElementById('form-reserva');
   if (!form) return;
   const RECARGO = {{ reglas_spa().recargo_domicilio|int }};
+  const SANCION = {{ (current_user.sancion_pendiente or 0)|int }};
+  const ABONO_PCT = {{ reglas_spa().abono_porcentaje|int }};
   const DIAS_CERRADOS = {{ semana_spa()|rejectattr('abierto')|map(attribute='dia')|map('int')|list|tojson }}; // 0 = lunes
   const $ = (id) => document.getElementById(id);
   const moneda = (v) => '$' + Number(v).toLocaleString('es-CO');
@@ -164,8 +183,10 @@
     if (fueraDePlazo) $('r-desc-aviso').textContent = 'Tu descuento por fidelidad aplica para citas hasta el '
       + new Date(limite + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + '. Elige una fecha anterior para usarlo.';
     $('r-desc').hidden = $('r-desc-l').hidden = !descuento;
+    if (s) $('r-desc-l').textContent = s.dataset.tipoDescuento;
+    if ($('r-abono')) $('r-abono').textContent = s ? moneda(Math.round((Number(s.dataset.precio) - descuento) * ABONO_PCT / 100)) : '—';
     $('r-desc').textContent = '− ' + moneda(descuento);
-    $('r-total').textContent = s ? moneda(Number(s.dataset.precio) + (domicilio ? RECARGO : 0) - descuento) : '—';
+    $('r-total').textContent = s ? moneda(Number(s.dataset.precio) + (domicilio ? RECARGO : 0) - descuento + SANCION) : '—';
   }
 
   fecha.addEventListener('change', () => {

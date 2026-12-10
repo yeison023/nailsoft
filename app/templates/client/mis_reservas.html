@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import page_head, vacio, estado, lugar %}
+{% from "macros.html" import page_head, vacio, estado, lugar, csrf %}
 
 {% block title %}Mis citas{% endblock %}
 
@@ -11,8 +11,50 @@
       <a href="{{ url_for('client.reserve') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i>Nueva cita</a>
     {% endcall %}
 
-    {% if fidelidad %}
     {% set reglas = reglas_spa() %}
+    {% if current_user.sancion_pendiente %}
+      <div class="alert alert-warning" role="alert">
+        <i class="bi bi-exclamation-triangle"></i>
+        <div>Tienes una sanción de <strong>{{ current_user.sancion_pendiente|currency }}</strong> por cancelar una cita con menos de {{ reglas.cancelacion_horas }} horas de anticipación.
+          Se sumará a tu próxima cita, y esa cita se confirma cuando envíes un abono del {{ reglas.abono_porcentaje }} % del servicio.
+          <a href="{{ url_for('public.fidelidad') }}#cancelaciones">Ver la política</a>.</div>
+      </div>
+    {% endif %}
+
+    {# Convenio institucional #}
+    {% set conv = current_user.convenio %}
+    {% if current_user.convenio_vigente %}
+      <div class="card-yq card-yq-body mb-4 d-flex align-items-center gap-3 flex-wrap">
+        <span class="fid-num"><i class="bi bi-patch-check"></i></span>
+        <div class="flex-grow-1"><strong>Convenio {{ conv.sigla }}</strong>
+          <div class="text-2 small">Tienes {{ conv.descuento }} % de descuento en todos los servicios. Este descuento reemplaza al de fidelidad.</div></div>
+      </div>
+    {% elif conv and current_user.convenio_estado == 'pendiente' %}
+      <div class="card-yq card-yq-body mb-4 d-flex align-items-center gap-3 flex-wrap">
+        <span class="fid-num"><i class="bi bi-hourglass-split"></i></span>
+        <div class="flex-grow-1"><strong>Convenio {{ conv.sigla }}: en verificación</strong>
+          <div class="text-2 small">Muestra tu carné en tu próxima cita o envíalo por WhatsApp. Cuando lo verifiquemos, tendrás {{ conv.descuento }} % de descuento.</div></div>
+        <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
+           href="{{ whatsapp_url('Hola, soy ' ~ current_user.name ~ '. Envío mi carné para verificar el convenio ' ~ conv.sigla ~ '.') }}"><i class="bi bi-whatsapp"></i>Enviar carné</a>
+      </div>
+    {% elif convenios_disponibles %}
+      <form method="POST" action="{{ url_for('client.solicitar_convenio') }}" class="card-yq card-yq-body mb-4">
+        {{ csrf() }}
+        <div class="d-flex align-items-end gap-3 flex-wrap">
+          <div class="flex-grow-1" style="min-width:240px">
+            <label for="convenio" class="form-label mb-1"><i class="bi bi-mortarboard"></i> ¿Perteneces a una institución con convenio?</label>
+            {% if current_user.convenio_estado == 'rechazado' %}<div class="small text-2 mb-2">No pudimos verificar tu convenio anterior. Puedes volver a solicitarlo.</div>{% endif %}
+            <select class="form-select" name="convenio" id="convenio" required>
+              <option value="">Elige tu institución</option>
+              {% for c in convenios_disponibles %}<option value="{{ c.id }}">{{ c.sigla }} · {{ c.nombre }} ({{ c.descuento }} %)</option>{% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-outline-primary">Solicitar descuento</button>
+        </div>
+      </form>
+    {% endif %}
+
+    {% if fidelidad %}
     <div class="card-yq mb-4">
       <div class="card-yq-head"><h2><i class="bi bi-gift me-2"></i>Tu fidelidad</h2>
         <a class="small" href="{{ url_for('public.fidelidad') }}">Condiciones del descuento</a></div>
@@ -39,7 +81,7 @@
 
     <div class="card-yq">
       {% for r in reservas %}
-        <div class="appt {% if r.status == ReservationStatus.RECHAZADO %}is-inactive{% endif %}">
+        <div class="appt {% if r.status in [ReservationStatus.RECHAZADO, ReservationStatus.CANCELADO] %}is-inactive{% endif %}">
           <div class="appt-date">
             <div class="m">{{ ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][r.date.month - 1] }}</div>
             <div class="d">{{ r.date.day }}</div>
@@ -53,10 +95,27 @@
               <span><i class="bi bi-person"></i>{{ r.manicurista.name }}{% if r.manicurista.cellphone %} · {{ r.manicurista.cellphone }}{% endif %}</span>
               <span>{% if r.es_domicilio %}<i class="bi bi-house-heart"></i>{{ r.address }}{% else %}<i class="bi bi-gem"></i>En el spa{% endif %}</span>
             </div>
+            {% if r.espera_abono and r.status == ReservationStatus.PENDIENTE %}
+              <div class="appt-aviso">
+                <span><i class="bi bi-wallet2"></i>Para confirmar esta cita envía el abono de <strong>{{ r.abono_requerido|currency }}</strong>.</span>
+                <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
+                   href="{{ whatsapp_url('Hola, soy ' ~ current_user.name ~ '. Quiero enviar el abono de ' ~ (r.abono_requerido|currency) ~ ' para mi cita de ' ~ r.service.nombre ~ ' del ' ~ (r.date|fecha_corta) ~ ' a las ' ~ (r.time|hora) ~ '.') }}"><i class="bi bi-whatsapp"></i>Enviar abono</a>
+              </div>
+            {% elif r.abono_requerido and r.abono_recibido %}
+              <div class="small text-2 mt-1"><i class="bi bi-check2-circle"></i> Abono de {{ r.abono_requerido|currency }} recibido.</div>
+            {% endif %}
+            {% if r.status == ReservationStatus.CANCELADO %}
+              <div class="small text-2 mt-1">{% if r.cancelacion_tardia %}Cancelada con menos de {{ reglas.cancelacion_horas }} horas: genera sanción en tu próxima cita.{% else %}Cancelada por ti, sin cargo.{% endif %}</div>
+            {% endif %}
+            {% if puede_cancelar(r) %}
+              <a class="btn btn-ghost btn-sm px-0 mt-1" href="{{ url_for('client.cancelar', id=r.id) }}"><i class="bi bi-x-circle"></i>Cancelar cita</a>
+            {% endif %}
           </div>
           <div class="appt-price">
             <div class="total tabular">{{ r.total|currency }}</div>
             {% if r.descuento_fidelidad %}<div class="small text-rose"><i class="bi bi-gift"></i> − {{ r.descuento_fidelidad|currency }} por fidelidad</div>{% endif %}
+            {% if r.descuento_convenio %}<div class="small text-rose"><i class="bi bi-patch-check"></i> − {{ r.descuento_convenio|currency }} por convenio</div>{% endif %}
+            {% if r.sancion %}<div class="small text-2">incluye {{ r.sancion|currency }} de sanción</div>{% endif %}
             {% if r.es_domicilio %}<div class="small text-2">incluye {{ r.recargo_domicilio|currency }} de domicilio</div>{% endif %}
           </div>
         </div>

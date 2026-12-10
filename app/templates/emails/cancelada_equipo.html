@@ -1,6 +1,9 @@
 {% extends "emails/base.html" %}
 {% block titulo %}Cita cancelada{% endblock %}
 {% block cuerpo %}
-<p>Hola, {{ d.manicurista.split()[0] }}. Se canceló la cita de <strong>{{ d.cliente }}</strong> ({{ d.servicio }}) del {{ d.fecha|fecha_larga }} a las {{ d.hora|hora }}. Ese espacio queda libre en tu agenda.</p>
+<p>Hola, {{ d.manicurista.split()[0] }}. {% if por_clienta is defined and por_clienta %}<strong>{{ d.cliente }}</strong> canceló su cita{% else %}Se canceló la cita de <strong>{{ d.cliente }}</strong>{% endif %} ({{ d.servicio }}) del {{ d.fecha|fecha_larga }} a las {{ d.hora|hora }}. Ese espacio queda libre en tu agenda.</p>
+{% if tardia is defined and tardia %}
+<p style="color:#6e5019;">La canceló con menos de {{ reglas.cancelacion_horas }} horas de anticipación: en su próxima cita se cobrará la sanción de {{ reglas.sancion_valor|currency }} y deberá enviar un abono del {{ reglas.abono_porcentaje }} % antes de que la confirmes.</p>
+{% endif %}
 {% endblock %}
 {% block boton %}Ver mi agenda{% endblock %}

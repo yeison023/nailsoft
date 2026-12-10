@@ -41,9 +41,11 @@
                         {{ nav_link('admin.reservas', 'Reservas', 'calendar2-week') }}
                         {{ nav_link('admin.servicios', 'Servicios', 'stars') }}
                         {{ nav_link('admin.usuarios', 'Usuarios', 'people') }}
+                        {{ nav_link('convenios.lista', 'Convenios', 'patch-check') }}
                         {{ nav_link('admin.ajustes', 'Reglas', 'sliders') }}
                     {% elif current_user.is_authenticated and current_user.role == RoleEnum.MANICURISTA %}
                         {{ nav_link('manicurist.agenda', 'Mi agenda', 'calendar2-week') }}
+                        {{ nav_link('convenios.lista', 'Convenios', 'patch-check') }}
                     {% elif current_user.is_authenticated %}
                         {{ nav_link('client.mis_reservas', 'Mis citas', 'bookmark-heart') }}
                         {{ nav_link('client.calendario', 'Calendario', 'calendar3') }}
@@ -51,7 +53,7 @@
                         <li class="nav-item"><a class="nav-link" href="{{ url_for('public.index') }}#nosotros">Nosotras</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ url_for('public.index') }}#servicios">Servicios</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ url_for('public.trabajos') }}">Trabajos</a></li>
-                        {% if reglas_spa().fidelidad_activa %}<li class="nav-item"><a class="nav-link" href="{{ url_for('public.fidelidad') }}">Fidelidad</a></li>{% endif %}
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.fidelidad') }}">Descuentos</a></li>
                     {% endif %}
 
                     {% if current_user.is_authenticated %}
@@ -121,7 +123,7 @@
                     <a href="https://www.instagram.com/yuryquevedonails/" target="_blank" rel="noopener" class="social-link">
                         <i class="bi bi-instagram"></i><span>@yuryquevedonails</span></a>
                 </div>
-                <div class="small">{% if reglas_spa().fidelidad_activa %}<a href="{{ url_for('public.fidelidad') }}" class="footer-link">Descuento por fidelidad</a> · {% endif %}© {{ anio_actual }} Yury Quevedo Nails</div>
+                <div class="small"><a href="{{ url_for('public.fidelidad') }}" class="footer-link">Descuentos y cancelaciones</a> · © {{ anio_actual }} Yury Quevedo Nails</div>
             </div>
         </div>
     </div>

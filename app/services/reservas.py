@@ -13,9 +13,14 @@ confirmación automática) las edita el admin en /admin/ajustes:
 - Una manicurista no puede tener dos reservas activas que se crucen
   (las reservas RECHAZADAS no ocupan horario).
 - A domicilio (si está habilitado) exige dirección y suma el recargo configurado.
+- Descuentos: convenio institucional verificado (permanente) o, si no tiene
+  convenio, fidelidad (ver app/services/fidelidad.py). No se acumulan.
+- Cancelación por la clienta: con menos de N horas de anticipación queda una
+  sanción que se cobra en su siguiente cita; esa cita exige un abono del X %
+  y la manicurista la confirma cuando lo recibe.
 """
 from datetime import date as date_cls
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from flask import current_app
@@ -24,7 +29,7 @@ from sqlalchemy import select
 from app.extensions import db
 from app.services import fidelidad
 from app.models.ajustes import Ajustes, HorarioAtencion, fmt_hora
-from app.models.enums import LocationEnum, ReservationStatus, RoleEnum
+from app.models.enums import ESTADOS_ACTIVOS, ESTADOS_INACTIVOS, LocationEnum, ReservationStatus, RoleEnum
 from app.models.reservation import Reservation
 from app.models.service import Service
 from app.models.user import User
@@ -76,7 +81,7 @@ def hay_cruce(manicurista_id, fecha, inicio, fin, excluir_id=None):
     consulta = select(Reservation.id).where(
         Reservation.manicurista_id == manicurista_id,
         Reservation.date == fecha,
-        Reservation.status != ReservationStatus.RECHAZADO,
+        Reservation.status.notin_(ESTADOS_INACTIVOS),
         Reservation.time < fin,
         Reservation.end_time > inicio,
     )
@@ -158,7 +163,7 @@ def aplicar_reserva(reserva, *, fecha, hora, manicurista_id, service_id,
                            f"{'hora' if horas == 1 else 'horas'} de anticipación.")
 
     # Cruces (solo si la reserva ocupa horario)
-    if reserva.status != ReservationStatus.RECHAZADO and hay_cruce(
+    if reserva.status not in ESTADOS_INACTIVOS and hay_cruce(
         manicurista.id, fecha, hora, fin, excluir_id=reserva.id
     ):
         raise ReservaError("La manicurista ya tiene una reserva en ese horario.")
@@ -180,21 +185,105 @@ def aplicar_reserva(reserva, *, fecha, hora, manicurista_id, service_id,
     reserva.location = location
     reserva.address = address
     if recalcular_precio:
-        fidelidad.aplicar(reserva)
-    if por_cliente and reserva.id is None and ajustes.confirmacion_automatica:
+        aplicar_descuentos(reserva)
+
+    nueva_con_sancion = False
+    if por_cliente and reserva.id is None:
+        nueva_con_sancion = cobrar_sancion(reserva, ajustes)
+    if por_cliente and reserva.id is None and ajustes.confirmacion_automatica and not nueva_con_sancion:
         reserva.status = ReservationStatus.CONFIRMADO
     return reserva
 
 
-def cambiar_estado(reserva, nuevo_estado):
-    """Cambia el estado validando que una reserva reactivada no se cruce con otra."""
+def aplicar_descuentos(reserva):
+    """Convenio institucional (si está verificado) o, si no, fidelidad. No se acumulan."""
+    cliente = db.session.get(User, reserva.client_id) if reserva.client_id else None
+    convenio = cliente.convenio_vigente if cliente else None
+    if convenio:
+        reserva.descuento_convenio = round((reserva.precio_servicio or 0) * convenio.descuento / 100)
+        reserva.descuento_fidelidad = 0
+    else:
+        reserva.descuento_convenio = 0
+        fidelidad.aplicar(reserva)
+
+
+def cobrar_sancion(reserva, ajustes=None):
+    """Si la clienta tiene sanciones pendientes, se suman a esta cita nueva y la cita
+    exige un abono. Devuelve True si se aplicó."""
+    cliente = db.session.get(User, reserva.client_id)
+    if not cliente or not cliente.sancion_pendiente:
+        return False
+    ajustes = ajustes or Ajustes.actual()
+    reserva.sancion = cliente.sancion_pendiente
+    cliente.sancion_pendiente = 0
+    valor_servicio = (reserva.precio_servicio or 0) - reserva.descuentos
+    reserva.abono_requerido = round(valor_servicio * ajustes.abono_porcentaje / 100)
+    reserva.abono_recibido = False
+    reserva.status = ReservationStatus.PENDIENTE
+    return True
+
+
+def devolver_sancion(reserva):
+    """Si una cita que cobraba una sanción no se realiza (rechazada, cancelada o eliminada),
+    la sanción vuelve a quedar pendiente para la siguiente cita de la clienta."""
+    if not reserva.sancion:
+        return
+    cliente = db.session.get(User, reserva.client_id)
+    if cliente:
+        cliente.sancion_pendiente = (cliente.sancion_pendiente or 0) + reserva.sancion
+    reserva.sancion = 0
+    reserva.abono_requerido = 0
+    reserva.abono_recibido = False
+
+
+def horas_para_la_cita(reserva):
+    return (datetime.combine(reserva.date, reserva.time) - ahora_local()).total_seconds() / 3600
+
+
+def cancelacion_seria_tardia(reserva):
+    return horas_para_la_cita(reserva) < Ajustes.actual().cancelacion_horas
+
+
+def puede_cancelar_clienta(reserva):
+    return reserva.status in ESTADOS_ACTIVOS and horas_para_la_cita(reserva) > 0
+
+
+def cancelar_por_clienta(reserva):
+    """La clienta cancela su cita. Devuelve True si fue tardía (genera sanción)."""
+    if reserva.status not in ESTADOS_ACTIVOS:
+        raise ReservaError("Esta cita ya no está vigente.")
+    if horas_para_la_cita(reserva) <= 0:
+        raise ReservaError("La cita ya comenzó o pasó; no se puede cancelar en línea.")
+    ajustes = Ajustes.actual()
+    tardia = cancelacion_seria_tardia(reserva)
+    reserva.status = ReservationStatus.CANCELADO
+    reserva.cancelada_en = datetime.now(timezone.utc).replace(tzinfo=None)
+    reserva.cancelacion_tardia = tardia
+    devolver_sancion(reserva)
+    if tardia:
+        cliente = db.session.get(User, reserva.client_id)
+        cliente.sancion_pendiente = (cliente.sancion_pendiente or 0) + ajustes.sancion_valor
+    return tardia
+
+
+def cambiar_estado(reserva, nuevo_estado, abono_recibido=False):
+    """Cambia el estado validando que una reserva reactivada no se cruce con otra.
+
+    Una cita que exige abono solo se confirma si quien la confirma indica que lo recibió.
+    """
     if isinstance(nuevo_estado, str):
         try:
             nuevo_estado = ReservationStatus[nuevo_estado.strip().upper()]
         except KeyError:
             raise ReservaError("Estado no válido.")
 
-    if reserva.status == ReservationStatus.RECHAZADO and nuevo_estado != ReservationStatus.RECHAZADO:
+    if nuevo_estado == ReservationStatus.CONFIRMADO and reserva.espera_abono:
+        if not abono_recibido:
+            raise ReservaError(f"Esta cita requiere un abono de ${reserva.abono_requerido:,.0f}. "
+                               "Confírmala cuando lo hayas recibido.".replace(",", "."))
+        reserva.abono_recibido = True
+
+    if reserva.status in ESTADOS_INACTIVOS and nuevo_estado not in ESTADOS_INACTIVOS:
         _bloquear_manicurista(reserva.manicurista_id)
         if hay_cruce(reserva.manicurista_id, reserva.date, reserva.time, reserva.end_time,
                      excluir_id=reserva.id):
@@ -203,4 +292,6 @@ def cambiar_estado(reserva, nuevo_estado):
     anterior, reserva.status = reserva.status, nuevo_estado
     if nuevo_estado == ReservationStatus.FINALIZADO and anterior != nuevo_estado:
         fidelidad.otorgar_a_proxima(reserva)
+    if nuevo_estado in ESTADOS_INACTIVOS and anterior not in ESTADOS_INACTIVOS:
+        devolver_sancion(reserva)
     return reserva

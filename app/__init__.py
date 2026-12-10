@@ -34,13 +34,14 @@ def create_app(config_class=Config):
     # Importa los modelos para que Alembic los detecte.
     from app import models  # noqa: F401
 
-    from .routes import admin, auth, client, manicurist, public
+    from .routes import admin, auth, client, convenios, manicurist, public
 
     app.register_blueprint(auth.auth_bp)
     app.register_blueprint(public.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(client.bp)
     app.register_blueprint(manicurist.bp)
+    app.register_blueprint(convenios.bp)
 
     from .models.enums import ReservationStatus, RoleEnum
 
@@ -49,10 +50,12 @@ def create_app(config_class=Config):
         from datetime import date
 
         from app.models.ajustes import Ajustes, HorarioAtencion, resumen_horario
+        from app.models.convenio import Convenio
 
         # Funciones (no valores) para consultar la base solo en las plantillas que las usan.
         return dict(RoleEnum=RoleEnum, ReservationStatus=ReservationStatus, anio_actual=date.today().year,
-                    reglas_spa=Ajustes.actual, horario_spa=resumen_horario, semana_spa=HorarioAtencion.semana)
+                    reglas_spa=Ajustes.actual, horario_spa=resumen_horario, semana_spa=HorarioAtencion.semana,
+                    convenios_activos=Convenio.activos)
 
     @app.template_filter("fecha_larga")
     def fecha_larga(d):
@@ -61,6 +64,12 @@ def create_app(config_class=Config):
         meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
                  "septiembre", "octubre", "noviembre", "diciembre"]
         return f"{dias[d.weekday()]} {d.day} de {meses[d.month - 1]} de {d.year}"
+
+    @app.template_global()
+    def whatsapp_url(texto=""):
+        """Enlace a WhatsApp del spa con un mensaje ya escrito."""
+        from urllib.parse import quote
+        return "https://wa.me/573028587134" + (f"?text={quote(texto)}" if texto else "")
 
     @app.template_filter("fecha_corta")
     def fecha_corta(d):

@@ -1,0 +1,16 @@
+{% extends "emails/base.html" %}
+{% block titulo %}Cancelaste tu cita{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ d.cliente.split()[0] }}. Cancelamos tu cita de <strong>{{ d.servicio }}</strong> del {{ d.fecha|fecha_larga }} a las {{ d.hora|hora }}.</p>
+{% if tardia %}
+<p style="margin:18px 0;padding:14px 16px;background:#f6ecd6;border-radius:12px;color:#6e5019;">
+  Como la cancelaste con menos de {{ reglas.cancelacion_horas }} horas de anticipación, en tu próxima cita se cobrará una
+  <strong>sanción de {{ reglas.sancion_valor|currency }}</strong>, y para reservarla deberás enviar un
+  <strong>abono del {{ reglas.abono_porcentaje }} %</strong> del valor del servicio.
+</p>
+{% else %}
+<p>La cancelaste con tiempo, así que <strong>no tiene ningún cargo</strong>.</p>
+{% endif %}
+<p>Cuando quieras, reserva un nuevo horario.</p>
+{% endblock %}
+{% block boton %}Reservar otro horario{% endblock %}

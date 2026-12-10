@@ -5,6 +5,13 @@
 <p>Hola, {{ r.client.name.split()[0] }}.
 {% if confirmada %}Tu cita quedó confirmada. Te esperamos.{% else %}Tu cita quedó registrada y está <strong>pendiente de confirmación</strong>. Te escribiremos en cuanto la confirmemos.{% endif %}</p>
 {% include "emails/_detalle.html" %}
+{% if r.espera_abono %}
+<p style="margin:18px 0;padding:14px 16px;background:#f6ecd6;border-radius:12px;color:#6e5019;">
+  Por una cancelación tardía anterior, esta cita incluye una sanción y se confirma cuando envíes un
+  <strong>abono de {{ r.abono_requerido|currency }}</strong>. Escríbenos por
+  <a href="{{ whatsapp_url('Hola, soy ' ~ r.client.name ~ '. Quiero enviar el abono de ' ~ (r.abono_requerido|currency) ~ ' para mi cita del ' ~ (r.date|fecha_corta) ~ '.') }}" style="color:#94606b;">WhatsApp</a> para enviarlo.
+</p>
+{% endif %}
 {% endblock %}
 {% block boton %}Ver mis citas{% endblock %}
-{% block nota %}¿Necesitas cambiar o cancelar tu cita? Escríbenos por WhatsApp con tiempo y con gusto te ayudamos.{% endblock %}
+{% block nota %}Puedes cancelar desde «Mis citas». Si cancelas con menos de {{ reglas_spa().cancelacion_horas }} horas de anticipación, se cobrará una sanción en tu próxima cita.{% endblock %}

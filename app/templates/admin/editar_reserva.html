@@ -37,6 +37,14 @@
                 <select class="form-select" id="status" name="status">
                   {% for st in ReservationStatus %}<option value="{{ st.name }}" {% if st == reserva.status %}selected{% endif %}>{{ st.value|capitalize }}</option>{% endfor %}
                 </select></div>
+              {% if reserva.abono_requerido %}
+              <div class="col-sm-6 d-flex align-items-end">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="abono_recibido" name="abono_recibido" {{ 'checked' if reserva.abono_recibido }}>
+                  <label class="form-check-label" for="abono_recibido">Abono de {{ reserva.abono_requerido|currency }} recibido</label>
+                </div>
+              </div>
+              {% endif %}
             </div>
           </div>
           <div class="card-yq-foot d-flex justify-content-end gap-2">
@@ -56,6 +64,10 @@
               <dt>Servicio</dt><dd>{{ reserva.precio_servicio|currency }}</dd>
               {% if reserva.recargo_domicilio %}<dt>Domicilio</dt><dd>{{ reserva.recargo_domicilio|currency }}</dd>{% endif %}
               {% if reserva.descuento_fidelidad %}<dt>Fidelidad</dt><dd class="text-rose">− {{ reserva.descuento_fidelidad|currency }}</dd>{% endif %}
+              {% if reserva.descuento_convenio %}<dt>Convenio</dt><dd class="text-rose">− {{ reserva.descuento_convenio|currency }}</dd>{% endif %}
+              {% if reserva.sancion %}<dt>Sanción</dt><dd>{{ reserva.sancion|currency }}</dd>{% endif %}
+              {% if reserva.abono_requerido %}<dt>Abono</dt><dd>{{ reserva.abono_requerido|currency }} · {{ 'recibido' if reserva.abono_recibido else 'pendiente' }}</dd>{% endif %}
+              {% if reserva.status.name == 'CANCELADO' %}<dt>Cancelación</dt><dd>{{ 'Tardía (con sanción)' if reserva.cancelacion_tardia else 'A tiempo' }}</dd>{% endif %}
               <dt>Total</dt><dd class="fw-medium">{{ reserva.total|currency }}</dd>
             </dl>
           </div>

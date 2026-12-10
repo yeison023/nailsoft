@@ -80,6 +80,31 @@
           </div>
 
           <div class="card-yq mt-4">
+            <div class="card-yq-head"><h2>Cancelaciones de las clientas</h2></div>
+            <div class="card-yq-body">
+              <label for="cancelacion_horas" class="form-label">Cancelar sin sanción hasta</label>
+              <div class="input-group"><input type="number" class="form-control" id="cancelacion_horas" name="cancelacion_horas"
+                       min="0" max="168" required value="{{ valor('cancelacion_horas', reglas.cancelacion_horas) }}">
+                <span class="input-group-text">horas antes</span></div>
+              <div class="row g-3 mt-0">
+                <div class="col-6">
+                  <label for="sancion_valor" class="form-label">Sanción</label>
+                  <div class="input-group"><span class="input-group-text">$</span>
+                    <input type="number" class="form-control" id="sancion_valor" name="sancion_valor" min="0" step="500" required
+                           value="{{ valor('sancion_valor', reglas.sancion_valor) }}"></div>
+                </div>
+                <div class="col-6">
+                  <label for="abono_porcentaje" class="form-label">Abono siguiente cita</label>
+                  <div class="input-group"><input type="number" class="form-control" id="abono_porcentaje" name="abono_porcentaje"
+                           min="0" max="100" required value="{{ valor('abono_porcentaje', reglas.abono_porcentaje) }}">
+                    <span class="input-group-text">%</span></div>
+                </div>
+              </div>
+              <div class="form-text">Si la clienta cancela con menos horas de anticipación, la sanción se suma a su siguiente cita, y esa cita queda pendiente hasta que la manicurista confirme que recibió el abono (porcentaje del valor del servicio).</div>
+            </div>
+          </div>
+
+          <div class="card-yq mt-4">
             <div class="card-yq-head"><h2>Fidelidad de las clientas</h2></div>
             <div class="card-yq-body">
               <div class="form-check form-switch mb-3">
@@ -106,7 +131,7 @@
                     <span class="input-group-text">días</span></div>
                 </div>
               </div>
-              <div class="form-text">Cuentan las citas <strong>finalizadas del mismo servicio</strong>; otros servicios no reinician el conteo. Si pasan más días que el máximo entre una cita y la siguiente, el conteo vuelve a empezar. La siguiente cita de ese servicio lleva el descuento sobre el precio del servicio (no sobre el domicilio). Las citas que ya tienen descuento lo conservan. <a href="{{ url_for('public.fidelidad') }}" target="_blank">Ver las condiciones que leen las clientas</a>.</div>
+              <div class="form-text">No aplica a clientas con <a href="{{ url_for('convenios.lista') }}">convenio institucional</a>, que tienen su propio descuento. Cuentan las citas <strong>finalizadas del mismo servicio</strong>; otros servicios no reinician el conteo. Si pasan más días que el máximo entre una cita y la siguiente, el conteo vuelve a empezar. La siguiente cita de ese servicio lleva el descuento sobre el precio del servicio (no sobre el domicilio). Las citas que ya tienen descuento lo conservan. <a href="{{ url_for('public.fidelidad') }}" target="_blank">Ver las condiciones que leen las clientas</a>.</div>
             </div>
           </div>
         </div>

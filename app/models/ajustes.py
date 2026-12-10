@@ -23,6 +23,11 @@ class Ajustes(db.Model):
     fidelidad_cantidad = db.Column(db.Integer, nullable=False, default=6, server_default="6")
     fidelidad_descuento = db.Column(db.Integer, nullable=False, default=30, server_default="30")  # porcentaje
     fidelidad_dias = db.Column(db.Integer, nullable=False, default=30, server_default="30")  # máx. días entre citas
+    # Cancelaciones de las clientas: con menos de N horas de anticipación hay sanción,
+    # que se cobra en la siguiente cita, y esa cita exige un abono del X % del servicio.
+    cancelacion_horas = db.Column(db.Integer, nullable=False, default=12, server_default="12")
+    sancion_valor = db.Column(db.Integer, nullable=False, default=15000, server_default="15000")
+    abono_porcentaje = db.Column(db.Integer, nullable=False, default=50, server_default="50")
 
     @classmethod
     def actual(cls):

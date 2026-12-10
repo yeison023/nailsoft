@@ -116,3 +116,32 @@ def datos_para_cancelacion(r):
         "servicio": r.service.nombre, "fecha": r.date, "hora": r.time,
         "activa": r.status in (ReservationStatus.PENDIENTE, ReservationStatus.CONFIRMADO),
     }
+
+
+# ---------------------------------------------------------------- convenios
+def _equipo():
+    return [u.email for u in User.query.filter(User.role.in_([RoleEnum.ADMIN, RoleEnum.MANICURISTA]),
+                                                User.activo.is_(True))]
+
+
+def convenio_solicitado(user):
+    """Avisa al equipo que una clienta pidió el descuento por convenio."""
+    enviar_correo(_equipo(), f"Convenio por verificar: {user.name} ({user.convenio.sigla})", "convenio_equipo",
+                  user=user, url=_url("convenios.lista"))
+
+
+def convenio_verificado(user):
+    enviar_correo(user.email, f"Tu convenio {user.convenio.sigla} está activo", "convenio_verificado",
+                  user=user, url=_url("client.reserve"))
+
+
+# ---------------------------------------------------------------- cancelación por la clienta
+def cancelada_por_clienta(reserva, datos, tardia):
+    """La clienta canceló: se le confirma (con la sanción si fue tardía) y se avisa al equipo."""
+    from app.models.ajustes import Ajustes
+    reglas = Ajustes.actual()
+    enviar_correo(datos["cliente_email"], "Cancelaste tu cita", "cancelada_clienta",
+                  d=datos, tardia=tardia, reglas=reglas, url=_url("client.reserve"))
+    destinos = [datos["manicurista_email"]] + [a for a in _admins() if a != datos["manicurista_email"]]
+    enviar_correo(destinos, f"{datos['cliente']} canceló su cita", "cancelada_equipo",
+                  d=datos, por_clienta=True, tardia=tardia, reglas=reglas, url=_url("manicurist.agenda"))

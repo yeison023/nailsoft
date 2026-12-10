@@ -29,10 +29,17 @@ from sqlalchemy import select
 
 from app.extensions import db
 from app.models.ajustes import Ajustes
-from app.models.enums import ReservationStatus
+from app.models.enums import ESTADOS_INACTIVOS, ReservationStatus
 from app.models.reservation import Reservation
 
 ACTIVAS = (ReservationStatus.PENDIENTE, ReservationStatus.CONFIRMADO)
+
+
+def _tiene_convenio(client_id):
+    """Las clientas con convenio tienen su descuento permanente y no acumulan fidelidad."""
+    from app.models.user import User
+    cliente = db.session.get(User, client_id)
+    return bool(cliente and cliente.convenio_vigente)
 
 
 def hoy():
@@ -44,7 +51,7 @@ def _citas(client_id, service_id, excluir_id=None):
         select(Reservation)
         .where(Reservation.client_id == client_id,
                Reservation.service_id == service_id,
-               Reservation.status != ReservationStatus.RECHAZADO)
+               Reservation.status.notin_(ESTADOS_INACTIVOS))
         .order_by(Reservation.date, Reservation.time, Reservation.id)
     )
     if excluir_id is not None:
@@ -85,7 +92,7 @@ def limite(ultima):
 def tiene_descuento(client_id, service_id, excluir_id=None, fecha=None):
     """¿Una cita de este servicio en la fecha `fecha` lleva descuento?"""
     ajustes = Ajustes.actual()
-    if not ajustes.fidelidad_activa or not client_id:
+    if not ajustes.fidelidad_activa or not client_id or _tiene_convenio(client_id):
         return False
     estado = progreso(client_id, service_id, excluir_id, fecha)
     return estado is not None and estado[0] >= ajustes.fidelidad_cantidad
@@ -125,7 +132,7 @@ def estado_servicio(client_id, servicio):
     "agendada" (ya hay una cita pendiente/confirmada con el descuento).
     """
     ajustes = Ajustes.actual()
-    if not ajustes.fidelidad_activa:
+    if not ajustes.fidelidad_activa or _tiene_convenio(client_id):
         return None
     meta = ajustes.fidelidad_cantidad
     p = progreso(client_id, servicio.id)
@@ -144,7 +151,7 @@ def estado_servicio(client_id, servicio):
 
 def resumen_clienta(client_id):
     """Progreso de la clienta en cada servicio que se ha hecho (para «Mis citas»)."""
-    if not Ajustes.actual().fidelidad_activa:
+    if not Ajustes.actual().fidelidad_activa or _tiene_convenio(client_id):
         return []
     servicios = {}
     for r in db.session.execute(

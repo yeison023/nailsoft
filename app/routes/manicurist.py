@@ -17,6 +17,7 @@ COLORES_ESTADO = {
     ReservationStatus.CONFIRMADO: "#4a5590",
     ReservationStatus.RECHAZADO: "#8f7d80",
     ReservationStatus.FINALIZADO: "#2f6b4a",
+    ReservationStatus.CANCELADO: "#b3a3a6",
 }
 
 
@@ -57,6 +58,7 @@ def eventos():
             "start": datetime.combine(r.date, r.time).isoformat(),
             "end": datetime.combine(r.date, r.end_time).isoformat(),
             "backgroundColor": COLORES_ESTADO[r.status],
+            "editable": r.status in (ReservationStatus.PENDIENTE, ReservationStatus.CONFIRMADO),
             "extendedProps": {
                 "telefono": r.cellphone or r.client.cellphone or "",
                 "servicio": r.service.nombre,
@@ -66,6 +68,8 @@ def eventos():
                 "lugar": "Domicilio" if r.es_domicilio else "Spa",
                 "direccion": r.address or "",
                 "estado": r.status.name,
+                "abono": r.abono_requerido if r.espera_abono else 0,
+                "convenio": r.client.convenio_vigente.sigla if r.client.convenio_vigente else "",
             },
         }
         for r in reservas
@@ -80,7 +84,7 @@ def cambiar_estado_form(id, estado):
     reserva = _reserva_propia(id)
     antes = notificaciones.Foto.de(reserva)
     try:
-        cambiar_estado(reserva, estado)
+        cambiar_estado(reserva, estado, abono_recibido=request.form.get("abono_recibido") == "1")
         db.session.commit()
         notificaciones.reserva_actualizada(reserva, antes)
         flash("Estado actualizado.", "success")
@@ -99,7 +103,7 @@ def cambiar_estado_ajax():
         return jsonify({"ok": False, "error": "Reserva no válida."}), 400
     antes = notificaciones.Foto.de(reserva)
     try:
-        cambiar_estado(reserva, str(data.get("estado", "")))
+        cambiar_estado(reserva, str(data.get("estado", "")), abono_recibido=bool(data.get("abono_recibido")))
         db.session.commit()
     except ReservaError as e:
         db.session.rollback()

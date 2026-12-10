@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_head, vacio, csrf %}
+
+{% block title %}Convenios{% endblock %}
+
+{% macro boton(u, accion, texto, clase, icono=None, confirmar=None) %}
+  <form method="POST" action="{{ url_for('convenios.decidir', id=u.id, accion=accion) }}" class="d-inline"
+        {% if confirmar %}onsubmit="return confirm('{{ confirmar }}');"{% endif %}>
+    {{ csrf() }}<button type="submit" class="btn {{ clase }} btn-sm">{% if icono %}<i class="bi bi-{{ icono }}"></i>{% endif %}{{ texto }}</button>
+  </form>
+{% endmacro %}
+
+{% block content %}
+<div class="page">
+  <div class="container">
+    {{ page_head('Equipo', 'Convenios institucionales', 'Verifica que la clienta pertenece a la institución (por ejemplo, con su carné) para activar su descuento.') }}
+
+    <div class="card-yq mb-4">
+      <div class="card-yq-head"><h2>Por verificar</h2><span class="text-2 small">{{ solicitudes|length }} {{ 'solicitud' if solicitudes|length == 1 else 'solicitudes' }}</span></div>
+      {% if solicitudes %}
+      <div class="table-responsive">
+        <table class="table-yq">
+          <thead><tr><th>Clienta</th><th>Contacto</th><th>Institución</th><th></th></tr></thead>
+          <tbody>
+            {% for u in solicitudes %}
+              <tr>
+                <td class="fw-medium">{{ u.name }}</td>
+                <td>{{ u.email }}<span class="sub">{{ u.cellphone or '' }}</span></td>
+                <td>{{ u.convenio.sigla }}<span class="sub">{{ u.convenio.nombre }}</span></td>
+                <td class="text-end text-nowrap">
+                  {{ boton(u, 'verificar', 'Verificar', 'btn-primary', 'patch-check') }}
+                  {{ boton(u, 'rechazar', 'No pertenece', 'btn-danger-soft', None, '¿Marcar que ' ~ u.name ~ ' no pertenece a ' ~ u.convenio.sigla ~ '?') }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ vacio('patch-check', 'No hay solicitudes pendientes', 'Cuando una clienta indique su institución, aparecerá aquí.') }}
+      {% endif %}
+    </div>
+
+    <div class="card-yq mb-4">
+      <div class="card-yq-head"><h2>Clientas con convenio</h2><span class="text-2 small">{{ verificadas|length }}</span></div>
+      {% if verificadas %}
+      <div class="table-responsive">
+        <table class="table-yq">
+          <thead><tr><th>Clienta</th><th>Contacto</th><th>Institución</th><th>Descuento</th><th></th></tr></thead>
+          <tbody>
+            {% for u in verificadas %}
+              <tr class="{% if not u.convenio.activo %}row-muted{% endif %}">
+                <td class="fw-medium">{{ u.name }}</td>
+                <td>{{ u.email }}<span class="sub">{{ u.cellphone or '' }}</span></td>
+                <td>{{ u.convenio.sigla }}</td>
+                <td>{% if u.convenio.activo %}{{ u.convenio.descuento }} %{% else %}<span class="text-2">Convenio inactivo</span>{% endif %}</td>
+                <td class="text-end">{{ boton(u, 'quitar', 'Quitar', 'btn-ghost', 'x-lg', '¿Quitar el convenio de ' ~ u.name ~ '? Sus citas ya agendadas conservan el precio.') }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {{ vacio('people', 'Aún no hay clientas con convenio') }}
+      {% endif %}
+    </div>
+
+    {% if current_user.role == RoleEnum.ADMIN %}
+    <form method="POST" action="{{ url_for('convenios.instituciones') }}" class="card-yq" id="instituciones">
+      {{ csrf() }}
+      <div class="card-yq-head"><h2>Instituciones</h2><span class="text-2 small">Solo la administradora las edita</span></div>
+      <div class="table-responsive">
+        <table class="table-yq">
+          <thead><tr><th>Nombre</th><th style="width:20%">Sigla</th><th style="width:130px">Descuento</th><th>Activa</th></tr></thead>
+          <tbody>
+            {% for c in instituciones %}
+              <tr>
+                <td><input class="form-control form-control-sm" name="nombre_{{ c.id }}" value="{{ c.nombre }}" required aria-label="Nombre"></td>
+                <td><input class="form-control form-control-sm" name="sigla_{{ c.id }}" value="{{ c.sigla }}" required aria-label="Sigla"></td>
+                <td><div class="input-group input-group-sm"><input type="number" class="form-control" name="descuento_{{ c.id }}" min="1" max="100" value="{{ c.descuento }}" required aria-label="Descuento"><span class="input-group-text">%</span></div></td>
+                <td><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" name="activo_{{ c.id }}" {{ 'checked' if c.activo }} aria-label="Activa"></div></td>
+              </tr>
+            {% endfor %}
+            <tr>
+              <td><input class="form-control form-control-sm" name="nombre_nuevo" placeholder="Agregar institución: nombre completo" aria-label="Nombre de la nueva institución"></td>
+              <td><input class="form-control form-control-sm" name="sigla_nuevo" placeholder="Sigla" aria-label="Sigla de la nueva institución"></td>
+              <td><div class="input-group input-group-sm"><input type="number" class="form-control" name="descuento_nuevo" min="1" max="100" value="15" aria-label="Descuento de la nueva institución"><span class="input-group-text">%</span></div></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-yq-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <p class="form-text m-0">El descuento es sobre el precio del servicio y no se acumula con el de fidelidad.</p>
+        <button type="submit" class="btn btn-primary">Guardar instituciones</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

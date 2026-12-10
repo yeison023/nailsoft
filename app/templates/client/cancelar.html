@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_head, csrf %}
+
+{% block title %}Cancelar cita{% endblock %}
+
+{% block content %}
+{% set reglas = reglas_spa() %}
+<div class="page">
+  <div class="container" style="max-width: 640px">
+    {{ page_head('Mis citas', 'Cancelar cita') }}
+    <div class="card-yq card-yq-body p-4">
+      <dl class="detail-list mb-4">
+        <dt>Servicio</dt><dd>{{ r.service.nombre }}</dd>
+        <dt>Fecha</dt><dd>{{ r.date|fecha_larga }}</dd>
+        <dt>Hora</dt><dd>{{ r.time|hora }} – {{ r.end_time|hora }}</dd>
+        <dt>Con</dt><dd>{{ r.manicurista.name }}</dd>
+      </dl>
+
+      {% if tardia %}
+        <div class="alert alert-warning" role="alert">
+          <i class="bi bi-exclamation-triangle"></i>
+          <div>
+            <strong>Faltan menos de {{ reglas.cancelacion_horas }} horas para tu cita.</strong>
+            Si la cancelas ahora, en tu próxima cita se cobrará una sanción de <strong>{{ reglas.sancion_valor|currency }}</strong>
+            y para reservarla deberás enviar un abono del <strong>{{ reglas.abono_porcentaje }} %</strong> del valor del servicio.
+            {% if r.sancion %}La sanción anterior que tenía esta cita también queda pendiente.{% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="alert alert-success" role="alert">
+          <i class="bi bi-check-circle"></i>
+          <div>Estás cancelando con más de {{ reglas.cancelacion_horas }} horas de anticipación: <strong>no tiene ningún cargo</strong>.</div>
+        </div>
+      {% endif %}
+      <p class="small text-2">Consulta la <a href="{{ url_for('public.fidelidad') }}#cancelaciones">política de cancelación</a>.</p>
+
+      <form method="POST" class="d-flex justify-content-end gap-2 flex-wrap mt-3">
+        {{ csrf() }}
+        <a href="{{ url_for('client.mis_reservas') }}" class="btn btn-ghost">Volver</a>
+        <button type="submit" class="btn {{ 'btn-danger-soft' if tardia else 'btn-primary' }}">
+          {{ 'Cancelar con sanción' if tardia else 'Sí, cancelar mi cita' }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

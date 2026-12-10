@@ -37,6 +37,17 @@
               <input type="tel" class="form-control" name="phone" id="phone" required autocomplete="tel" value="{{ form.get('phone', '') }}" placeholder="300 123 4567"></div>
           </div>
         </div>
+        {% if convenios %}
+        <div class="mb-3">
+          <label for="convenio" class="form-label">¿Perteneces a una institución con convenio? <span class="text-2 fw-normal">(opcional)</span></label>
+          <div class="input-icon"><i class="bi bi-mortarboard"></i>
+            <select class="form-select" name="convenio" id="convenio">
+              <option value="">No, ninguna</option>
+              {% for c in convenios %}<option value="{{ c.id }}" {{ 'selected' if form.get('convenio') == c.id|string }}>{{ c.sigla }} · {{ c.nombre }} ({{ c.descuento }} %)</option>{% endfor %}
+            </select></div>
+          <div class="form-text">Estudiantes, docentes y personal tienen descuento permanente en todos los servicios. Lo activamos cuando verifiquemos que perteneces a la institución (te pediremos tu carné).</div>
+        </div>
+        {% endif %}
         <div class="row g-3 mb-4">
           <div class="col-sm-6">
             <label for="password" class="form-label">Contraseña</label>

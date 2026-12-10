@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Descuento por fidelidad{% endblock %}
+{% block title %}Descuentos y políticas{% endblock %}
 
 {% block content %}
 {% set reglas = reglas_spa() %}
@@ -10,18 +10,21 @@
 <section class="section">
   <div class="container">
     <div class="section-head">
-      <div class="script" style="font-size:2.2rem">Gracias por volver</div>
-      <h1 class="h2">Descuento por fidelidad</h1>
-      {% if reglas.fidelidad_activa %}
-        <p>Cuando te haces {{ n }} veces el mismo servicio, sin dejar pasar más de {{ dias }} días entre una cita y otra, tu cita número {{ n + 1 }} de ese servicio tiene <strong>{{ pct }} % de descuento</strong>.</p>
-      {% else %}
-        <p>Por ahora el programa de fidelidad no está activo. Muy pronto volverá.</p>
-      {% endif %}
+      <div class="script" style="font-size:2.2rem">Gracias por elegirnos</div>
+      <h1 class="h2">Descuentos y políticas</h1>
+      <p>Todo lo que debes saber sobre nuestros descuentos y sobre cómo cancelar una cita.</p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap mt-3">
+        {% if reglas.fidelidad_activa %}<a class="btn btn-outline-primary btn-sm" href="#fidelidad"><i class="bi bi-gift"></i>Fidelidad</a>{% endif %}
+        {% if convenios %}<a class="btn btn-outline-primary btn-sm" href="#convenios"><i class="bi bi-mortarboard"></i>Convenios</a>{% endif %}
+        <a class="btn btn-outline-primary btn-sm" href="#cancelaciones"><i class="bi bi-calendar2-x"></i>Cancelaciones</a>
+      </div>
     </div>
 
-    {% if reglas.fidelidad_activa %}
     <div class="row justify-content-center g-4">
       <div class="col-lg-10">
+    {% if reglas.fidelidad_activa %}
+        <h2 class="h3 text-center mb-2" id="fidelidad">Descuento por fidelidad</h2>
+        <p class="text-center text-2 mb-4">Cuando te haces {{ n }} veces el mismo servicio, sin dejar pasar más de {{ dias }} días entre una cita y otra, tu cita número {{ n + 1 }} de ese servicio tiene <strong>{{ pct }} % de descuento</strong>.</p>
         <div class="card-yq card-yq-body p-4 p-md-5 mb-4">
           <h2 class="h4 mb-4 text-center">Así funciona</h2>
           <div class="fid-pasos">
@@ -66,9 +69,49 @@
             <li><strong>Se aplica automáticamente</strong> al reservar en línea tu cita número {{ n + 1 }} con tu cuenta. Lo verás en el resumen de la reserva, en «Mis citas» y en el correo de confirmación.</li>
             <li><strong>Un descuento a la vez.</strong> Después de usarlo, el conteo de ese servicio empieza de nuevo. Si la cita con descuento se cancela o se rechaza, puedes volver a reservarla con el descuento dentro del plazo.</li>
             <li><strong>Es personal e intransferible.</strong> El conteo pertenece a la cuenta de cada clienta.</li>
+            <li><strong>No se acumula con el descuento por convenio.</strong> Las clientas con convenio institucional tienen su propio descuento permanente.</li>
             <li>Yury Quevedo Nails puede actualizar estas condiciones. Las citas ya reservadas con descuento lo conservan.</li>
           </ol>
           <p class="text-2 mb-0">Puedes ver tu avance en cualquier momento en <strong>Mis citas</strong>.</p>
+        </div>
+    {% endif %}
+
+    {% if convenios %}
+        <h2 class="h3 text-center mt-5 mb-2" id="convenios">Convenios institucionales</h2>
+        <p class="text-center text-2 mb-4">Si estudias, enseñas o trabajas en una de estas instituciones, tienes descuento permanente en todos los servicios.</p>
+        <div class="card-yq card-yq-body p-4 p-md-5 mb-4">
+          <div class="row g-3 mb-4">
+            {% for c in convenios %}
+              <div class="col-md-6">
+                <div class="convenio-card">
+                  <span class="fid-num"><i class="bi bi-mortarboard"></i></span>
+                  <div><strong>{{ c.sigla }}</strong><div class="small text-2">{{ c.nombre }}</div></div>
+                  <span class="convenio-pct">{{ c.descuento }} %</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+          <h3 class="h5 mb-3">Condiciones del convenio</h3>
+          <ol class="fid-condiciones">
+            <li><strong>Indícalo en tu cuenta.</strong> Elige tu institución al crear tu cuenta o en «Mis citas».</li>
+            <li><strong>Verificamos que perteneces a la institución,</strong> por ejemplo con tu carné vigente (en tu cita o por WhatsApp). El descuento se activa cuando lo verificamos y te avisamos por correo.</li>
+            <li><strong>Es permanente:</strong> aplica en todas tus citas, sobre el precio del servicio (no sobre el recargo a domicilio). Las citas que ya tenías agendadas también lo reciben al verificarlo.</li>
+            <li><strong>No es acumulable:</strong> reemplaza al descuento por fidelidad; no se suman los dos.</li>
+            <li><strong>Es personal.</strong> Si dejas de pertenecer a la institución o el convenio termina, el descuento deja de aplicar en las nuevas citas.</li>
+          </ol>
+        </div>
+    {% endif %}
+
+        <h2 class="h3 text-center mt-5 mb-2" id="cancelaciones">Política de cancelación</h2>
+        <p class="text-center text-2 mb-4">Tu cita es un espacio reservado solo para ti. Si no puedes asistir, avísanos con tiempo.</p>
+        <div class="card-yq card-yq-body p-4 p-md-5 mb-4">
+          <ol class="fid-condiciones">
+            <li><strong>Cancela con al menos {{ reglas.cancelacion_horas }} horas de anticipación</strong> y no tendrás ningún cargo. Puedes hacerlo desde «Mis citas».</li>
+            <li><strong>Si cancelas con menos de {{ reglas.cancelacion_horas }} horas,</strong> en tu próxima cita se cobrará una sanción de <strong>{{ reglas.sancion_valor|currency }}</strong>.</li>
+            <li><strong>Para agendar esa próxima cita</strong> deberás enviar un abono del <strong>{{ reglas.abono_porcentaje }} % del valor del servicio</strong> por WhatsApp. La cita queda pendiente hasta que la manicurista confirme que recibió el abono.</li>
+            <li>El abono se descuenta del total el día de tu cita.</li>
+            <li>Si esa próxima cita no se realiza porque nosotras la rechazamos, la sanción queda pendiente para la siguiente.</li>
+          </ol>
         </div>
 
         <div class="text-center mt-5">
@@ -81,7 +124,6 @@
         </div>
       </div>
     </div>
-    {% endif %}
   </div>
 </section>
 {% endblock %}

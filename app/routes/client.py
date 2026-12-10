@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
@@ -6,10 +6,14 @@ from app.models.enums import ReservationStatus, RoleEnum
 from app.models.reservation import Reservation
 from app.models.service import Service
 from app.models.user import User
-from app.services import fidelidad, notificaciones
+from app.models.convenio import Convenio
+from app.services import convenios, fidelidad, notificaciones
 from app.services.reservas import (
     ReservaError,
     aplicar_reserva,
+    cancelacion_seria_tardia,
+    cancelar_por_clienta,
+    puede_cancelar_clienta,
     parse_fecha,
     parse_hora,
     parse_int,
@@ -52,8 +56,13 @@ def reserve():
 
         notificaciones.reserva_creada(reserva)
         estado = "confirmada" if reserva.status == ReservationStatus.CONFIRMADO else "registrada"
-        extra = " (incluye tu descuento por fidelidad)" if reserva.descuento_fidelidad else ""
-        flash(f"Tu reserva quedó {estado}. Total a pagar: ${reserva.total:,.0f}{extra}".replace(",", "."), "success")
+        if reserva.abono_requerido:
+            flash(f"Tu cita quedó reservada y pendiente. Para confirmarla envía por WhatsApp el abono de "
+                  f"${reserva.abono_requerido:,.0f}; la confirmaremos cuando lo recibamos.".replace(",", "."), "warning")
+        else:
+            extra = (" (incluye tu descuento por convenio)" if reserva.descuento_convenio
+                     else " (incluye tu descuento por fidelidad)" if reserva.descuento_fidelidad else "")
+            flash(f"Tu reserva quedó {estado}. Total a pagar: ${reserva.total:,.0f}{extra}".replace(",", "."), "success")
         return redirect(url_for("client.mis_reservas"))
 
     return render_template("client/reserve.html", manicurists=manicurists, services=services,
@@ -70,7 +79,59 @@ def mis_reservas():
         .all()
     )
     return render_template("client/mis_reservas.html", reservas=reservas,
-                           fidelidad=fidelidad.resumen_clienta(current_user.id))
+                           fidelidad=fidelidad.resumen_clienta(current_user.id),
+                           convenios_disponibles=Convenio.activos(),
+                           puede_cancelar=puede_cancelar_clienta)
+
+
+@bp.route("/convenio", methods=["POST"])
+@login_required
+@role_required(RoleEnum.CLIENTE)
+def solicitar_convenio():
+    try:
+        convenio = convenios.convenio_desde_form(request.form.get("convenio"))
+        if not convenio:
+            raise convenios.ConvenioError("Elige tu institución.")
+    except convenios.ConvenioError as e:
+        flash(str(e), "danger")
+        return redirect(url_for("client.mis_reservas"))
+    if convenios.solicitar(current_user, convenio):
+        db.session.commit()
+        notificaciones.convenio_solicitado(current_user)
+        flash(f"Recibimos tu solicitud de convenio con {convenio.sigla}. Te avisaremos por correo cuando la verifiquemos; "
+              "ten a mano tu carné.", "success")
+    return redirect(url_for("client.mis_reservas"))
+
+
+@bp.route("/reservas/<int:id>/cancelar", methods=["GET", "POST"])
+@login_required
+@role_required(RoleEnum.CLIENTE)
+def cancelar(id):
+    reserva = db.get_or_404(Reservation, id)
+    if reserva.client_id != current_user.id:
+        abort(404)
+    if not puede_cancelar_clienta(reserva):
+        flash("Esta cita ya no se puede cancelar en línea. Escríbenos por WhatsApp.", "warning")
+        return redirect(url_for("client.mis_reservas"))
+
+    if request.method == "POST":
+        datos = notificaciones.datos_para_cancelacion(reserva)
+        try:
+            tardia = cancelar_por_clienta(reserva)
+            db.session.commit()
+        except ReservaError as e:
+            db.session.rollback()
+            flash(str(e), "danger")
+            return redirect(url_for("client.mis_reservas"))
+        notificaciones.cancelada_por_clienta(reserva, datos, tardia)
+        if tardia:
+            flash("Cancelamos tu cita. Como faltaban menos horas de las permitidas, en tu próxima cita se cobrará "
+                  "la sanción y deberás reservarla con abono.", "warning")
+        else:
+            flash("Cancelamos tu cita sin ningún cargo.", "success")
+        return redirect(url_for("client.mis_reservas"))
+
+    return render_template("client/cancelar.html", r=reserva, tardia=cancelacion_seria_tardia(reserva))
 
 
 @bp.route("/calendario")
