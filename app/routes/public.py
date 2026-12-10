@@ -32,12 +32,12 @@ GALERIA = [
 @bp.route('/')
 def index():
     servicios = Service.query.filter_by(activo=True).order_by(Service.precio).all()
-    return render_template('public/index.html', servicios=servicios, galeria=GALERIA[:8], total_fotos=len(GALERIA))
+    return render_template('sitio/index.html', servicios=servicios, galeria=GALERIA[:8], total_fotos=len(GALERIA))
 
 
 @bp.route('/trabajos')
 def trabajos():
-    return render_template('public/trabajos.html', galeria=GALERIA)
+    return render_template('sitio/trabajos.html', galeria=GALERIA)
 
 
 @bp.route('/servicios/<int:id>/imagen')

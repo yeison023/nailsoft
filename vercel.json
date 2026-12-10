@@ -2,10 +2,14 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.py": {
-      "excludeFiles": "{tests/**,migrations/**,instance/**,venv/**,.venv/**,**/__pycache__/**}"
+      "excludeFiles": "{tests/**,migrations/**,instance/**,venv/**,.venv/**,**/__pycache__/**}",
+      "includeFiles": "app/**"
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
   ]
 }
