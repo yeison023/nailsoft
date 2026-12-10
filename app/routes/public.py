@@ -40,6 +40,15 @@ def trabajos():
     return render_template('sitio/trabajos.html', galeria=GALERIA)
 
 
+@bp.route('/fidelidad')
+def fidelidad():
+    """Condiciones del descuento por fidelidad, explicadas para las clientas."""
+    ejemplo = (Service.query.filter_by(activo=True).filter(Service.nombre.ilike('%semipermanente%'))
+               .order_by(Service.precio).first()
+               or Service.query.filter_by(activo=True).order_by(Service.precio.desc()).first())
+    return render_template('sitio/fidelidad.html', ejemplo=ejemplo)
+
+
 @bp.route('/servicios/<int:id>/imagen')
 def imagen_servicio(id):
     from flask import Response, abort

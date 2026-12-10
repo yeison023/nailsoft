@@ -55,6 +55,7 @@
               <dt>Celular</dt><dd>{{ reserva.cellphone or reserva.client.cellphone or '—' }}</dd>
               <dt>Servicio</dt><dd>{{ reserva.precio_servicio|currency }}</dd>
               {% if reserva.recargo_domicilio %}<dt>Domicilio</dt><dd>{{ reserva.recargo_domicilio|currency }}</dd>{% endif %}
+              {% if reserva.descuento_fidelidad %}<dt>Fidelidad</dt><dd class="text-rose">− {{ reserva.descuento_fidelidad|currency }}</dd>{% endif %}
               <dt>Total</dt><dd class="fw-medium">{{ reserva.total|currency }}</dd>
             </dl>
           </div>

@@ -83,3 +83,34 @@ def test_quitar_foto(como, datos, db, app):
 def test_solo_el_admin_cambia_fotos(como, datos):
     r = como("carla@test.com").post(f"/admin/servicios/editar/{datos['s60']}", data=_form(foto_galeria=GALERIA[0][0]))
     assert r.status_code == 403
+
+
+def test_encuadre_de_la_foto(como, datos, db, app):
+    from app.models.service import Service
+
+    admin = como("admin@test.com")
+    s = db.session.get(Service, datos["s60"])
+    form = {"nombre": s.nombre, "precio": "40000", "duracion": "60", "foto_galeria": "rojo",
+            "imagen_pos_x": "20", "imagen_pos_y": "80", "imagen_zoom": "150"}
+    assert admin.post(f"/admin/servicios/editar/{s.id}", data=form).status_code == 302
+    db.session.expire_all()
+    s = db.session.get(Service, datos["s60"])
+    assert (s.imagen_pos_x, s.imagen_pos_y, s.imagen_zoom) == (20, 80, 150)
+    assert "object-position:20% 80%" in s.imagen_estilo and "scale(1.5)" in s.imagen_estilo
+
+    # El encuadre se aplica en la portada, al reservar y en el panel
+    assert "object-position:20% 80%" in app.test_client().get("/").get_data(as_text=True)
+    assert "object-position:20% 80%" in como("carla@test.com").get("/client/reserve").get_data(as_text=True)
+    assert "object-position:20% 80%" in admin.get("/admin/servicios").get_data(as_text=True)
+
+    # Solo reencuadrar (sin foto nueva) también se guarda; valores fuera de rango se ajustan
+    form = {"nombre": s.nombre, "precio": "40000", "duracion": "60",
+            "imagen_pos_x": "-5", "imagen_pos_y": "500", "imagen_zoom": "900"}
+    admin.post(f"/admin/servicios/editar/{s.id}", data=form)
+    db.session.expire_all()
+    s = db.session.get(Service, datos["s60"])
+    assert (s.imagen_pos_x, s.imagen_pos_y, s.imagen_zoom) == (0, 100, 300)
+
+    # Datos no numéricos: error, sin romper nada
+    form["imagen_zoom"] = "abc"
+    assert admin.post(f"/admin/servicios/editar/{s.id}", data=form).status_code == 400

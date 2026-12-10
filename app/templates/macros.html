@@ -62,3 +62,8 @@ document.getElementById('foto-modal').addEventListener('show.bs.modal', (ev) => 
 });
 </script>
 {% endmacro %}
+
+
+{% macro foto_servicio(s, clase, alt='') -%}
+    <span class="foto-marco {{ clase }}"><img src="{{ s.imagen_url }}" alt="{{ alt }}" loading="lazy" style="{{ s.imagen_estilo }}"></span>
+{%- endmacro %}

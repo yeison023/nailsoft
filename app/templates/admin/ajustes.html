@@ -78,6 +78,37 @@
               <div class="form-text">Si está apagado, las citas nuevas quedan pendientes hasta que la manicurista las confirme.</div>
             </div>
           </div>
+
+          <div class="card-yq mt-4">
+            <div class="card-yq-head"><h2>Fidelidad de las clientas</h2></div>
+            <div class="card-yq-body">
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="fidelidad_activa" name="fidelidad_activa" {{ marcado('fidelidad_activa', reglas.fidelidad_activa) }}>
+                <label class="form-check-label" for="fidelidad_activa">Dar descuento por citas repetidas</label>
+              </div>
+              <div class="row g-3">
+                <div class="col-6">
+                  <label for="fidelidad_cantidad" class="form-label">Después de</label>
+                  <div class="input-group"><input type="number" class="form-control" id="fidelidad_cantidad" name="fidelidad_cantidad"
+                           min="1" max="50" required value="{{ valor('fidelidad_cantidad', reglas.fidelidad_cantidad) }}">
+                    <span class="input-group-text">citas</span></div>
+                </div>
+                <div class="col-6">
+                  <label for="fidelidad_descuento" class="form-label">Descuento</label>
+                  <div class="input-group"><input type="number" class="form-control" id="fidelidad_descuento" name="fidelidad_descuento"
+                           min="1" max="100" required value="{{ valor('fidelidad_descuento', reglas.fidelidad_descuento) }}">
+                    <span class="input-group-text">%</span></div>
+                </div>
+                <div class="col-12">
+                  <label for="fidelidad_dias" class="form-label">Máximo entre una cita y la siguiente</label>
+                  <div class="input-group"><input type="number" class="form-control" id="fidelidad_dias" name="fidelidad_dias"
+                           min="1" max="365" required value="{{ valor('fidelidad_dias', reglas.fidelidad_dias) }}">
+                    <span class="input-group-text">días</span></div>
+                </div>
+              </div>
+              <div class="form-text">Cuentan las citas <strong>finalizadas del mismo servicio</strong>; otros servicios no reinician el conteo. Si pasan más días que el máximo entre una cita y la siguiente, el conteo vuelve a empezar. La siguiente cita de ese servicio lleva el descuento sobre el precio del servicio (no sobre el domicilio). Las citas que ya tienen descuento lo conservan. <a href="{{ url_for('public.fidelidad') }}" target="_blank">Ver las condiciones que leen las clientas</a>.</div>
+            </div>
+          </div>
         </div>
       </div>
 

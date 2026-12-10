@@ -18,6 +18,11 @@ class Service(db.Model):
     imagen = db.deferred(db.Column(db.LargeBinary))
     imagen_tipo = db.Column(db.String(20))  # "image/jpeg", "image/png", "image/webp"
     imagen_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    # Encuadre elegido por la administradora: punto de la foto que queda al centro
+    # del recuadro (0–100 %) y acercamiento (100 = sin zoom, hasta 300).
+    imagen_pos_x = db.Column(db.Integer, nullable=False, default=50, server_default="50")
+    imagen_pos_y = db.Column(db.Integer, nullable=False, default=50, server_default="50")
+    imagen_zoom = db.Column(db.Integer, nullable=False, default=100, server_default="100")
 
     @property
     def tiene_imagen(self):
@@ -30,10 +35,26 @@ class Service(db.Model):
             return None
         return url_for("public.imagen_servicio", id=self.id, v=self.imagen_version)
 
+    @property
+    def imagen_estilo(self):
+        """CSS para el <img> dentro de un recuadro con overflow oculto (ver macro foto_servicio)."""
+        x, y = self.imagen_pos_x if self.imagen_pos_x is not None else 50, self.imagen_pos_y if self.imagen_pos_y is not None else 50
+        zoom = (self.imagen_zoom or 100) / 100
+        estilo = f"object-position:{x}% {y}%;"
+        if zoom != 1:
+            estilo += f"transform:scale({zoom:g});transform-origin:{x}% {y}%;"
+        return estilo
+
+    def encuadrar(self, x=50, y=50, zoom=100):
+        self.imagen_pos_x = min(max(int(x), 0), 100)
+        self.imagen_pos_y = min(max(int(y), 0), 100)
+        self.imagen_zoom = min(max(int(zoom), 100), 300)
+
     def poner_imagen(self, datos, tipo):
         self.imagen, self.imagen_tipo = datos, tipo
         self.imagen_version = (self.imagen_version or 0) + 1
 
     def quitar_imagen(self):
         self.imagen, self.imagen_tipo = None, None
+        self.encuadrar()
         self.imagen_version = (self.imagen_version or 0) + 1

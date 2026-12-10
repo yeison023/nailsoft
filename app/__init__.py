@@ -62,6 +62,13 @@ def create_app(config_class=Config):
                  "septiembre", "octubre", "noviembre", "diciembre"]
         return f"{dias[d.weekday()]} {d.day} de {meses[d.month - 1]} de {d.year}"
 
+    @app.template_filter("fecha_corta")
+    def fecha_corta(d):
+        """14 de diciembre"""
+        meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+                 "septiembre", "octubre", "noviembre", "diciembre"]
+        return f"{d.day} de {meses[d.month - 1]}"
+
     @app.template_filter("hora")
     def hora(t):
         from app.models.ajustes import fmt_hora

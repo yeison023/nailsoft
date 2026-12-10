@@ -6,7 +6,7 @@ from app.models.enums import ReservationStatus, RoleEnum
 from app.models.reservation import Reservation
 from app.models.service import Service
 from app.models.user import User
-from app.services import notificaciones
+from app.services import fidelidad, notificaciones
 from app.services.reservas import (
     ReservaError,
     aplicar_reserva,
@@ -46,16 +46,18 @@ def reserve():
         except ReservaError as e:
             db.session.rollback()
             flash(str(e), "danger")
-            return render_template("client/reserve.html", manicurists=manicurists,
-                                   services=services, form=request.form), 400
+            return render_template("client/reserve.html", manicurists=manicurists, services=services,
+                                   con_descuento=fidelidad.servicios_con_descuento(current_user.id),
+                                   form=request.form), 400
 
         notificaciones.reserva_creada(reserva)
         estado = "confirmada" if reserva.status == ReservationStatus.CONFIRMADO else "registrada"
-        flash(f"Tu reserva quedó {estado}. Total a pagar: ${reserva.total:,.0f}".replace(",", "."), "success")
+        extra = " (incluye tu descuento por fidelidad)" if reserva.descuento_fidelidad else ""
+        flash(f"Tu reserva quedó {estado}. Total a pagar: ${reserva.total:,.0f}{extra}".replace(",", "."), "success")
         return redirect(url_for("client.mis_reservas"))
 
-    return render_template("client/reserve.html", manicurists=manicurists,
-                           services=services, form={})
+    return render_template("client/reserve.html", manicurists=manicurists, services=services,
+                           con_descuento=fidelidad.servicios_con_descuento(current_user.id), form={})
 
 
 @bp.route("/mis-reservas")
@@ -67,7 +69,8 @@ def mis_reservas():
         .order_by(Reservation.date.desc(), Reservation.time)
         .all()
     )
-    return render_template("client/mis_reservas.html", reservas=reservas)
+    return render_template("client/mis_reservas.html", reservas=reservas,
+                           fidelidad=fidelidad.resumen_clienta(current_user.id))
 
 
 @bp.route("/calendario")

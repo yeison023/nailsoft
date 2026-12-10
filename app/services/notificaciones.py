@@ -9,6 +9,7 @@ from flask import url_for
 
 from app.models.enums import ReservationStatus, RoleEnum
 from app.models.user import User
+from app.services import fidelidad
 from app.utils.email import enviar_correo
 from app.utils.tokens import generar_token
 
@@ -84,8 +85,10 @@ def reserva_actualizada(reserva, antes, *, por_admin=False):
     cambio_mani = reserva.manicurista_id != antes.manicurista_id
 
     if cambio_estado and reserva.status in ASUNTOS_ESTADO:
+        fid = (fidelidad.estado_servicio(reserva.client_id, reserva.service)
+               if reserva.status == ReservationStatus.FINALIZADO else None)
         enviar_correo(reserva.client.email, ASUNTOS_ESTADO[reserva.status], "estado",
-                      r=reserva, e=reserva.status.name, url=_url("client.reserve") if reserva.status == ReservationStatus.RECHAZADO
+                      r=reserva, fid=fid, e=reserva.status.name, url=_url("client.reserve") if reserva.status == ReservationStatus.RECHAZADO
                       else _url("client.mis_reservas"))
 
     activa = reserva.status in (ReservationStatus.PENDIENTE, ReservationStatus.CONFIRMADO)

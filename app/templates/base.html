@@ -51,6 +51,7 @@
                         <li class="nav-item"><a class="nav-link" href="{{ url_for('public.index') }}#nosotros">Nosotras</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ url_for('public.index') }}#servicios">Servicios</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ url_for('public.trabajos') }}">Trabajos</a></li>
+                        {% if reglas_spa().fidelidad_activa %}<li class="nav-item"><a class="nav-link" href="{{ url_for('public.fidelidad') }}">Fidelidad</a></li>{% endif %}
                     {% endif %}
 
                     {% if current_user.is_authenticated %}
@@ -120,7 +121,7 @@
                     <a href="https://www.instagram.com/yuryquevedonails/" target="_blank" rel="noopener" class="social-link">
                         <i class="bi bi-instagram"></i><span>@yuryquevedonails</span></a>
                 </div>
-                <div class="small">© {{ anio_actual }} Yury Quevedo Nails</div>
+                <div class="small">{% if reglas_spa().fidelidad_activa %}<a href="{{ url_for('public.fidelidad') }}" class="footer-link">Descuento por fidelidad</a> · {% endif %}© {{ anio_actual }} Yury Quevedo Nails</div>
             </div>
         </div>
     </div>

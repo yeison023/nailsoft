@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros.html" import foto_servicio %}
 
 {% block title %}Manicura y nail art{% endblock %}
 
@@ -65,14 +66,15 @@
     <div class="section-head">
       <div class="eyebrow">Carta de servicios</div>
       <h2>Servicios y precios</h2>
-      <p>Precios en pesos colombianos.{% if reglas_spa().permite_domicilio %} El servicio a domicilio tiene un recargo de {{ reglas_spa().recargo_domicilio|currency }}.{% endif %}</p>
+      <p>Precios en pesos colombianos.{% if reglas_spa().permite_domicilio %} El servicio a domicilio tiene un recargo de {{ reglas_spa().recargo_domicilio|currency }}.{% endif %}
+        {% if reglas_spa().fidelidad_activa %}<br><i class="bi bi-gift"></i> Después de {{ reglas_spa().fidelidad_cantidad }} citas del mismo servicio, la siguiente tiene {{ reglas_spa().fidelidad_descuento }} % de descuento. <a href="{{ url_for('public.fidelidad') }}">Ver condiciones</a>{% endif %}</p>
     </div>
     <div class="row justify-content-center">
       <div class="col-lg-8">
         <div class="menu-card">
           {% for s in servicios %}
             <div class="menu-item">
-              {% if s.tiene_imagen %}<img class="svc-thumb svc-thumb-lg" src="{{ s.imagen_url }}" alt="Muestra de {{ s.nombre }}" loading="lazy">{% endif %}
+              {% if s.tiene_imagen %}{{ foto_servicio(s, 'svc-thumb svc-thumb-lg', 'Muestra de ' ~ s.nombre) }}{% endif %}
               <div>
                 <div class="name">{{ s.nombre }}</div>
                 <div class="dur"><i class="bi bi-clock me-1"></i>{{ s.duracion }} min</div>

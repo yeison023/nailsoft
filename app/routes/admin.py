@@ -67,6 +67,12 @@ def _aplicar_imagen(servicio, form, files):
         servicio.poner_imagen(*leer_foto_galeria(form.get("foto_galeria")))
     elif form.get("quitar_imagen") == "on":
         servicio.quitar_imagen()
+        return
+    if form.get("imagen_zoom") is not None:
+        try:
+            servicio.encuadrar(form.get("imagen_pos_x", 50), form.get("imagen_pos_y", 50), form.get("imagen_zoom", 100))
+        except (TypeError, ValueError):
+            raise ValueError("El encuadre de la foto no es válido.")
 
 
 def _galeria():
@@ -164,7 +170,7 @@ def dashboard():
         .group_by(mes).all()
     )
     ingresos_mes = dict(
-        db.session.query(mes, func.sum(Reservation.precio_servicio + Reservation.recargo_domicilio))
+        db.session.query(mes, func.sum(Reservation.precio_servicio + Reservation.recargo_domicilio - Reservation.descuento_fidelidad))
         .filter(filtro_anio, Reservation.status == ReservationStatus.FINALIZADO)
         .group_by(mes).all()
     )
@@ -400,6 +406,9 @@ def ajustes():
                 raise ValueError("Debe quedar al menos un día abierto.")
             recargo = _entero_form(request.form.get("recargo_domicilio"), "El recargo a domicilio", 0, 1_000_000)
             antelacion = _entero_form(request.form.get("antelacion_minima_horas"), "La antelación mínima", 0, 168)
+            fid_cantidad = _entero_form(request.form.get("fidelidad_cantidad"), "La cantidad de citas para el descuento", 1, 50)
+            fid_descuento = _entero_form(request.form.get("fidelidad_descuento"), "El descuento por fidelidad", 1, 100)
+            fid_dias = _entero_form(request.form.get("fidelidad_dias"), "El plazo entre citas", 1, 365)
         except ValueError as e:
             flash(str(e), "danger")
             return render_template("admin/ajustes.html", reglas=reglas, semana=semana, form=request.form), 400
@@ -410,6 +419,10 @@ def ajustes():
         reglas.recargo_domicilio = recargo
         reglas.antelacion_minima_horas = antelacion
         reglas.confirmacion_automatica = request.form.get("confirmacion_automatica") == "on"
+        reglas.fidelidad_activa = request.form.get("fidelidad_activa") == "on"
+        reglas.fidelidad_cantidad = fid_cantidad
+        reglas.fidelidad_descuento = fid_descuento
+        reglas.fidelidad_dias = fid_dias
         db.session.commit()
         flash("Reglas del spa actualizadas. Las reservas que ya existen conservan su precio y horario.", "success")
         return redirect(url_for("admin.ajustes"))

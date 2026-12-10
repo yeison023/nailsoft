@@ -52,7 +52,7 @@
                 <td>{{ r.service.nombre }}</td>
                 <td>{{ lugar(r) }}{% if r.es_domicilio %}<span class="sub">{{ r.address }}</span>{% endif %}</td>
                 <td>{{ estado(r.status) }}</td>
-                <td class="num">{{ r.total|currency }}</td>
+                <td class="num">{{ r.total|currency }}{% if r.descuento_fidelidad %}<span class="sub text-rose"><i class="bi bi-gift"></i> fidelidad</span>{% endif %}</td>
                 <td>{{ acciones(r) }}</td>
               </tr>
             {% endfor %}

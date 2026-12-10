@@ -22,6 +22,7 @@ from flask import current_app
 from sqlalchemy import select
 
 from app.extensions import db
+from app.services import fidelidad
 from app.models.ajustes import Ajustes, HorarioAtencion, fmt_hora
 from app.models.enums import LocationEnum, ReservationStatus, RoleEnum
 from app.models.reservation import Reservation
@@ -162,8 +163,10 @@ def aplicar_reserva(reserva, *, fecha, hora, manicurista_id, service_id,
     ):
         raise ReservaError("La manicurista ya tiene una reserva en ese horario.")
 
-    # El precio se congela al crear la reserva y solo se actualiza si cambia el servicio.
-    if reserva.id is None or reserva.service_id != service.id:
+    # El precio (y el descuento por fidelidad) se congelan al crear la reserva
+    # y solo se recalculan si cambia el servicio.
+    recalcular_precio = reserva.id is None or reserva.service_id != service.id
+    if recalcular_precio:
         reserva.precio_servicio = service.precio
 
     reserva.date = fecha
@@ -176,6 +179,8 @@ def aplicar_reserva(reserva, *, fecha, hora, manicurista_id, service_id,
         reserva.recargo_domicilio = ajustes.recargo_domicilio if location == LocationEnum.DOMICILIO else 0
     reserva.location = location
     reserva.address = address
+    if recalcular_precio:
+        fidelidad.aplicar(reserva)
     if por_cliente and reserva.id is None and ajustes.confirmacion_automatica:
         reserva.status = ReservationStatus.CONFIRMADO
     return reserva
@@ -195,5 +200,7 @@ def cambiar_estado(reserva, nuevo_estado):
                      excluir_id=reserva.id):
             raise ReservaError("No se puede reactivar: ya hay otra reserva en ese horario.")
 
-    reserva.status = nuevo_estado
+    anterior, reserva.status = reserva.status, nuevo_estado
+    if nuevo_estado == ReservationStatus.FINALIZADO and anterior != nuevo_estado:
+        fidelidad.otorgar_a_proxima(reserva)
     return reserva

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf, page_head, vacio %}
+{% from "macros.html" import csrf, page_head, vacio, foto_servicio %}
 
 {% block title %}Reservar cita{% endblock %}
 
@@ -27,11 +27,11 @@
             {% for s in services %}
               <div class="col-sm-6">
                 <label class="choice">
-                  <input type="radio" name="service" value="{{ s.id }}" data-nombre="{{ s.nombre }}" data-precio="{{ s.precio }}" data-duracion="{{ s.duracion }}"
+                  <input type="radio" name="service" value="{{ s.id }}" data-nombre="{{ s.nombre }}" data-precio="{{ s.precio }}" data-duracion="{{ s.duracion }}" data-descuento="{{ (s.precio * reglas.fidelidad_descuento / 100)|round|int if s.id in con_descuento else 0 }}" data-limite="{{ con_descuento[s.id].isoformat() if con_descuento.get(s.id) else '' }}"
                          {% if servicio_sel == s.id|string %}checked{% endif %} required>
                   <span class="box d-flex justify-content-between align-items-center gap-2">
-                    {% if s.tiene_imagen %}<img class="svc-thumb" src="{{ s.imagen_url }}" alt="" loading="lazy">{% endif %}
-                    <span class="flex-grow-1"><span class="name d-block">{{ s.nombre }}</span><span class="small-meta"><i class="bi bi-clock me-1"></i>{{ s.duracion }} min</span></span>
+                    {% if s.tiene_imagen %}{{ foto_servicio(s, 'svc-thumb') }}{% endif %}
+                    <span class="flex-grow-1"><span class="name d-block">{{ s.nombre }}</span><span class="small-meta"><i class="bi bi-clock me-1"></i>{{ s.duracion }} min</span>{% if s.id in con_descuento %}<span class="pill pill-gold no-dot mt-1"><i class="bi bi-gift"></i>{{ reglas.fidelidad_descuento }} % de descuento{% if con_descuento[s.id] %} hasta el {{ con_descuento[s.id]|fecha_corta }}{% endif %}</span>{% endif %}</span>
                     <span class="price tabular">{{ s.precio|currency }}</span>
                   </span>
                 </label>
@@ -109,10 +109,13 @@
               <dt>Hora</dt><dd id="r-hora">—</dd>
               <dt>Con</dt><dd id="r-mani">—</dd>
               <dt id="r-recargo-l" hidden>Domicilio</dt><dd id="r-recargo" hidden>{{ reglas.recargo_domicilio|currency }}</dd>
+              <dt id="r-desc-l" hidden>Fidelidad</dt><dd id="r-desc" class="text-rose" hidden>—</dd>
             </dl>
+            <p class="form-text text-rose mb-0" id="r-desc-aviso" hidden></p>
             <div class="total"><span class="text-2">Total</span><strong class="tabular" id="r-total">—</strong></div>
             <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Confirmar reserva</button>
-            <p class="form-text text-center mt-3 mb-0">{{ 'Tu cita quedará confirmada al instante.' if reglas.confirmacion_automatica else 'Tu cita quedará pendiente hasta que el spa la confirme.' }}</p>
+            {% if reglas.fidelidad_activa %}<p class="form-text text-center mt-3 mb-0"><i class="bi bi-gift"></i> <a href="{{ url_for('public.fidelidad') }}" target="_blank">Descuento por fidelidad: condiciones</a></p>{% endif %}
+            <p class="form-text text-center mt-2 mb-0">{{ 'Tu cita quedará confirmada al instante.' if reglas.confirmacion_automatica else 'Tu cita quedará pendiente hasta que el spa la confirme.' }}</p>
           </div>
         </div>
       </div>
@@ -152,7 +155,17 @@
       ? new Date(fecha.value + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) : '—';
     $('r-hora').textContent = hora.value
       ? new Date('2000-01-01T' + hora.value).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '—';
-    $('r-total').textContent = s ? moneda(Number(s.dataset.precio) + (domicilio ? RECARGO : 0)) : '—';
+    // El descuento por fidelidad solo aplica si la cita es a más tardar en la fecha límite.
+    const limite = s ? s.dataset.limite : '';
+    const conDescuento = s && Number(s.dataset.descuento || 0) > 0;
+    const fueraDePlazo = conDescuento && limite && fecha.value && fecha.value > limite;
+    const descuento = conDescuento && !fueraDePlazo ? Number(s.dataset.descuento) : 0;
+    $('r-desc-aviso').hidden = !fueraDePlazo;
+    if (fueraDePlazo) $('r-desc-aviso').textContent = 'Tu descuento por fidelidad aplica para citas hasta el '
+      + new Date(limite + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) + '. Elige una fecha anterior para usarlo.';
+    $('r-desc').hidden = $('r-desc-l').hidden = !descuento;
+    $('r-desc').textContent = '− ' + moneda(descuento);
+    $('r-total').textContent = s ? moneda(Number(s.dataset.precio) + (domicilio ? RECARGO : 0) - descuento) : '—';
   }
 
   fecha.addEventListener('change', () => {

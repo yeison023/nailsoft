@@ -11,6 +11,20 @@
   {% include "emails/_detalle.html" %}
 {% else %}
   <p>Fue un gusto atenderte. Esperamos que disfrutes tus uñas tanto como nosotras disfrutamos hacerlas.</p>
+  {% if fid %}
+  <p style="margin:18px 0;padding:14px 16px;background:#f8ebe8;border-radius:12px;color:#3f2e31;">
+    {% if fid.estado == 'agendada' %}
+      Completaste {{ fid.meta }} citas de <strong>{{ fid.servicio.nombre }}</strong>: tu próxima cita de este servicio ya tiene el <strong>{{ fid.porcentaje }} % de descuento</strong>.
+    {% elif fid.estado == 'lista' %}
+      Completaste {{ fid.meta }} citas de <strong>{{ fid.servicio.nombre }}</strong>: tu próxima cita de este servicio tendrá el <strong>{{ fid.porcentaje }} % de descuento</strong>{% if fid.limite %} si es a más tardar el {{ fid.limite|fecha_corta }}{% endif %}.
+    {% elif fid.hechas == 0 %}
+      Esta cita tuvo tu descuento por fidelidad. Desde tu próxima cita de <strong>{{ fid.servicio.nombre }}</strong> empieza un nuevo conteo: a las {{ fid.meta }}, la siguiente tiene otra vez el {{ fid.porcentaje }} % de descuento.
+    {% else %}
+      Llevas {{ fid.hechas }} de {{ fid.meta }} citas de <strong>{{ fid.servicio.nombre }}</strong>. {{ 'Te falta 1' if fid.faltan == 1 else 'Te faltan ' ~ fid.faltan }} para el {{ fid.porcentaje }} % de descuento en la siguiente.{% if fid.limite %} Para no perder tu conteo, agenda la próxima a más tardar el {{ fid.limite|fecha_corta }}.{% endif %}
+    {% endif %}
+  </p>
+  {% endif %}
+  {% if fid %}<p style="font-size:13px;color:#8a7679;">Consulta las <a href="{{ url_for('public.fidelidad', _external=True) }}" style="color:#94606b;">condiciones del descuento por fidelidad</a>.</p>{% endif %}
   <p>Si quieres, comparte una foto en Instagram y etiquétanos en <a href="https://www.instagram.com/yuryquevedonails/" style="color:#94606b;">@yuryquevedonails</a>.</p>
 {% endif %}
 {% endblock %}

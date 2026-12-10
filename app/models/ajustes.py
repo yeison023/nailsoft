@@ -18,6 +18,11 @@ class Ajustes(db.Model):
     recargo_domicilio = db.Column(db.Integer, nullable=False, default=20000, server_default="20000")
     antelacion_minima_horas = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     confirmacion_automatica = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Fidelidad: tras N citas finalizadas del MISMO servicio, la siguiente de ese servicio tiene X % de descuento.
+    fidelidad_activa = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+    fidelidad_cantidad = db.Column(db.Integer, nullable=False, default=6, server_default="6")
+    fidelidad_descuento = db.Column(db.Integer, nullable=False, default=30, server_default="30")  # porcentaje
+    fidelidad_dias = db.Column(db.Integer, nullable=False, default=30, server_default="30")  # máx. días entre citas
 
     @classmethod
     def actual(cls):

@@ -33,6 +33,8 @@ class Reservation(db.Model):
     # las reservas existentes conservan el valor acordado).
     precio_servicio = db.Column(db.Integer, nullable=False, default=0)
     recargo_domicilio = db.Column(db.Integer, nullable=False, default=0)
+    # Descuento por fidelidad (en pesos, sobre el precio del servicio). Ver app/services/fidelidad.py.
+    descuento_fidelidad = db.Column(db.Integer, nullable=False, default=0, server_default="0")
 
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
@@ -46,7 +48,7 @@ class Reservation(db.Model):
 
     @property
     def total(self):
-        return (self.precio_servicio or 0) + (self.recargo_domicilio or 0)
+        return (self.precio_servicio or 0) + (self.recargo_domicilio or 0) - (self.descuento_fidelidad or 0)
 
     @property
     def es_domicilio(self):

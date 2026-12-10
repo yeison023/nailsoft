@@ -15,6 +15,7 @@ def _form_reglas(**cambios):
         form[f"apertura_{d}"] = "07:00"
         form[f"cierre_{d}"] = "20:00"
     form.update(permite_domicilio="on", recargo_domicilio="20000", antelacion_minima_horas="0")
+    form.update(fidelidad_activa="on", fidelidad_cantidad="6", fidelidad_descuento="30", fidelidad_dias="30")
     form.update(cambios)
     return {k: v for k, v in form.items() if v is not None}
 

@@ -14,6 +14,12 @@
     <td style="padding:10px 16px;color:#3f2e31;{% if not loop.first %}border-top:1px solid #f5ebe8;{% endif %}">{{ valor }}</td>
   </tr>
   {% endfor %}
+  {% if r.descuento_fidelidad %}
+  <tr>
+    <td style="padding:10px 16px;border-top:1px solid #f5ebe8;color:#8a7679;">Descuento fidelidad</td>
+    <td style="padding:10px 16px;border-top:1px solid #f5ebe8;color:#94606b;font-variant-numeric:lining-nums;">− {{ r.descuento_fidelidad|currency }}</td>
+  </tr>
+  {% endif %}
   <tr>
     <td style="padding:12px 16px;border-top:1px solid #f0e2de;color:#8a7679;">Total</td>
     <td style="padding:12px 16px;border-top:1px solid #f0e2de;font-family:Georgia,serif;font-size:18px;color:#3f2e31;font-variant-numeric:lining-nums;">{{ r.total|currency }}{% if r.recargo_domicilio %} <span style="font-family:Arial,sans-serif;font-size:12px;color:#8a7679;">(incluye {{ r.recargo_domicilio|currency }} de domicilio)</span>{% endif %}</td>

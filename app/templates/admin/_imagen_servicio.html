@@ -1,12 +1,33 @@
 {# Foto de muestra del servicio. Variables: servicio (opcional), galeria. #}
 {% set actual = servicio.imagen_url if servicio is defined and servicio else None %}
+{% set f = form if form is defined and form else {} %}
+{% set px = f.get('imagen_pos_x') or (servicio.imagen_pos_x if actual else 50) %}
+{% set py = f.get('imagen_pos_y') or (servicio.imagen_pos_y if actual else 50) %}
+{% set pz = f.get('imagen_zoom') or (servicio.imagen_zoom if actual else 100) %}
 <div class="mt-4 pt-3 border-top">
   <label class="form-label mb-1">Foto de muestra</label>
   <p class="form-text mt-0 mb-3">Se muestra en la carta de servicios y al reservar. Sube una foto o elige una de tus trabajos.</p>
   <div class="d-flex gap-3 align-items-start flex-wrap">
-    <div class="svc-preview" id="svc-preview">
-      <img src="{{ actual or '' }}" alt="" id="svc-preview-img" {% if not actual %}hidden{% endif %}>
-      <span id="svc-preview-vacio" {% if actual %}hidden{% endif %}><i class="bi bi-image"></i>Sin foto</span>
+    <div>
+      <div class="svc-preview" id="svc-preview" title="Arrastra la foto para ubicarla">
+        <img src="{{ actual or '' }}" alt="" id="svc-preview-img" draggable="false" {% if not actual %}hidden{% endif %}>
+        <span id="svc-preview-vacio" {% if actual %}hidden{% endif %}><i class="bi bi-image"></i>Sin foto</span>
+      </div>
+      <div class="encuadre" id="encuadre" {% if not actual %}hidden{% endif %}>
+        <div class="form-text mt-2 mb-1"><i class="bi bi-arrows-move"></i> Arrastra la foto para ubicarla</div>
+        <label class="form-label small mb-0" for="zoom-foto">Acercar</label>
+        <input type="range" class="form-range" id="zoom-foto" min="100" max="300" step="5" value="{{ pz }}">
+        <button type="button" class="btn btn-ghost btn-sm px-0" id="centrar-foto"><i class="bi bi-arrow-counterclockwise"></i>Centrar de nuevo</button>
+        <div class="form-text mt-2 mb-1">Así se verá:</div>
+        <div class="d-flex gap-2 align-items-center">
+          <span class="foto-marco enc-mini enc-circulo"><img alt="" draggable="false"></span>
+          <span class="foto-marco enc-mini enc-cuadro"><img alt="" draggable="false"></span>
+          <span class="foto-marco enc-mini enc-ancho"><img alt="" draggable="false"></span>
+        </div>
+      </div>
+      <input type="hidden" name="imagen_pos_x" id="imagen_pos_x" value="{{ px }}">
+      <input type="hidden" name="imagen_pos_y" id="imagen_pos_y" value="{{ py }}">
+      <input type="hidden" name="imagen_zoom" id="imagen_zoom" value="{{ pz }}">
     </div>
     <div class="flex-grow-1" style="min-width:220px">
       <input type="file" class="form-control" id="imagen" name="imagen" accept="image/jpeg,image/png,image/webp">
@@ -39,7 +60,55 @@
   const img = document.getElementById('svc-preview-img');
   const vacio = document.getElementById('svc-preview-vacio');
   const ayuda = document.getElementById('imagen-ayuda');
-  const mostrar = (src) => { img.src = src; img.hidden = !src; vacio.hidden = !!src; };
+  const marco = document.getElementById('svc-preview');
+  const encuadre = document.getElementById('encuadre');
+  const zoom = document.getElementById('zoom-foto');
+  const campo = { x: document.getElementById('imagen_pos_x'), y: document.getElementById('imagen_pos_y'), z: document.getElementById('imagen_zoom') };
+  const minis = encuadre.querySelectorAll('img');
+  let pos = { x: Number(campo.x.value), y: Number(campo.y.value), z: Number(campo.z.value) };
+
+  // Aplica el encuadre (punto central + acercamiento) a la vista previa y a las miniaturas.
+  function pintar() {
+    campo.x.value = Math.round(pos.x); campo.y.value = Math.round(pos.y); campo.z.value = pos.z;
+    zoom.value = pos.z;
+    const estilo = `${pos.x}% ${pos.y}%`;
+    [img, ...minis].forEach((el) => {
+      el.style.objectPosition = estilo;
+      el.style.transformOrigin = estilo;
+      el.style.transform = pos.z === 100 ? '' : `scale(${pos.z / 100})`;
+    });
+  }
+  function centrar() { pos = { x: 50, y: 50, z: 100 }; pintar(); }
+
+  const mostrar = (src, nueva = true) => {
+    img.src = src; img.hidden = !src; vacio.hidden = !!src; encuadre.hidden = !src;
+    minis.forEach((m) => { m.src = src; });
+    if (nueva) centrar();
+  };
+  if (img.getAttribute('src')) mostrar(img.getAttribute('src'), false);
+  pintar();
+
+  // Arrastrar: mover la foto con el dedo o el mouse dentro del recuadro.
+  let inicio = null;
+  marco.addEventListener('pointerdown', (e) => {
+    if (img.hidden) return;
+    inicio = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y };
+    marco.setPointerCapture(e.pointerId);
+    marco.classList.add('arrastrando');
+  });
+  marco.addEventListener('pointermove', (e) => {
+    if (!inicio) return;
+    const r = marco.getBoundingClientRect();
+    const k = 100 / (pos.z / 100);   // con más zoom, movimientos más finos
+    pos.x = Math.min(100, Math.max(0, inicio.x - (e.clientX - inicio.px) / r.width * k));
+    pos.y = Math.min(100, Math.max(0, inicio.y - (e.clientY - inicio.py) / r.height * k));
+    pintar();
+  });
+  const soltar = () => { inicio = null; marco.classList.remove('arrastrando'); };
+  marco.addEventListener('pointerup', soltar);
+  marco.addEventListener('pointercancel', soltar);
+  zoom.addEventListener('input', () => { pos.z = Number(zoom.value); pintar(); });
+  document.getElementById('centrar-foto').addEventListener('click', centrar);
 
   // Reduce la foto en el navegador (máx. 900 px, JPEG) antes de subirla.
   input.addEventListener('change', async () => {

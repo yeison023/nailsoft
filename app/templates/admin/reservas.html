@@ -22,7 +22,7 @@
                 <td>{{ r.manicurista.name }}</td>
                 <td>{{ lugar(r) }}{% if r.es_domicilio %}<span class="sub">{{ r.address }}</span>{% endif %}</td>
                 <td>{{ estado(r.status) }}</td>
-                <td class="num">{{ r.total|currency }}</td>
+                <td class="num">{{ r.total|currency }}{% if r.descuento_fidelidad %}<span class="sub text-rose"><i class="bi bi-gift"></i> fidelidad</span>{% endif %}</td>
                 <td class="text-end text-nowrap">
                   <a href="{{ url_for('admin.editar_reserva', id=r.id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i>Editar</a>
                   <form method="POST" action="{{ url_for('admin.eliminar_reserva', id=r.id) }}" class="d-inline"
