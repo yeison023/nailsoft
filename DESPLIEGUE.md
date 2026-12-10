@@ -158,6 +158,9 @@ Cierra esa ventana de PowerShell al terminar.
 La base de Supabase empieza vacía (lo que tienes en tu computador no se copia solo). Con la cuenta
 de administradora en la página publicada:
 
+0. **Copiar los servicios de tu PC** (opcional, en la ventana del paso 3, con `DATABASE_URL` de Supabase):
+   `venv\Scripts\python -m flask --app run importar-servicios` — copia nombre, precio, duración y foto,
+   sin duplicar los que ya existan.
 1. **Servicios** → crea cada servicio con su precio, duración y **foto de muestra**
    (subida desde el celular o elegida de la galería de trabajos).
 2. **Reglas** → revisa horario por día, recargo a domicilio, antelación mínima y confirmación automática.

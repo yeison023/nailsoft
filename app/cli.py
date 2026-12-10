@@ -78,6 +78,42 @@ def register_cli(app):
                               texto="Si lees esto, el envío de correos de la plataforma funciona.")
         click.echo("Correo enviado." if n else "No se envió: revisa MAIL_USERNAME, MAIL_PASSWORD y el log.")
 
+    @app.cli.command("importar-servicios")
+    @click.option("--desde", default=None, help="Archivo SQLite de origen (por defecto instance/nailsoft.db).")
+    def importar_servicios(desde):
+        """Copia los servicios (con sus fotos) de la base local SQLite a la base actual (DATABASE_URL).
+
+        No duplica: si ya existe un servicio con el mismo nombre, se omite.
+        """
+        import sqlite3
+        from pathlib import Path
+
+        origen = Path(desde) if desde else Path(current_app.root_path).parent / "instance" / "nailsoft.db"
+        if not origen.exists():
+            raise click.ClickException(f"No existe la base de origen: {origen}")
+        if db.engine.url.get_backend_name() == "sqlite" and Path(db.engine.url.database or "").resolve() == origen.resolve():
+            raise click.ClickException("El origen y el destino son la misma base. Define DATABASE_URL con la base de Supabase.")
+
+        con = sqlite3.connect(origen)
+        con.row_factory = sqlite3.Row
+        filas = con.execute("SELECT nombre, precio, duracion, activo, imagen, imagen_tipo FROM service ORDER BY id").fetchall()
+        con.close()
+
+        existentes = {s.nombre.strip().lower() for s in Service.query.all()}
+        creados = 0
+        for f in filas:
+            if f["nombre"].strip().lower() in existentes:
+                click.echo(f"  ya existe, se omite: {f['nombre']}")
+                continue
+            s = Service(nombre=f["nombre"], precio=f["precio"], duracion=f["duracion"], activo=bool(f["activo"]))
+            if f["imagen"] and f["imagen_tipo"]:
+                s.poner_imagen(f["imagen"], f["imagen_tipo"])
+            db.session.add(s)
+            creados += 1
+            click.echo(f"  + {f['nombre']}")
+        db.session.commit()
+        click.echo(f"Servicios copiados: {creados} (de {len(filas)} en la base local).")
+
     @app.cli.command("datos-demo")
     def datos_demo():
         """Carga servicios de ejemplo si no hay ninguno."""
