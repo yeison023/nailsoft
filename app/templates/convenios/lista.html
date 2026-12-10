@@ -54,7 +54,10 @@
                 <td>{{ u.email }}<span class="sub">{{ u.cellphone or '' }}</span></td>
                 <td>{{ u.convenio.sigla }}</td>
                 <td>{% if u.convenio.activo %}{{ u.convenio.descuento }} %{% else %}<span class="text-2">Convenio inactivo</span>{% endif %}</td>
-                <td class="text-end">{{ boton(u, 'quitar', 'Quitar', 'btn-ghost', 'x-lg', '¿Quitar el convenio de ' ~ u.name ~ '? Sus citas ya agendadas conservan el precio.') }}</td>
+                <td class="text-end text-nowrap">
+                  {% set wa = whatsapp_convenio(u) %}
+                  {% if wa %}<a class="btn btn-wa btn-sm" href="{{ wa }}" target="_blank" rel="noopener" title="Avisarle por WhatsApp que su convenio está activo"><i class="bi bi-whatsapp"></i><span class="d-none d-xl-inline">Avisar</span></a>{% endif %}
+                  {{ boton(u, 'quitar', 'Quitar', 'btn-ghost', 'x-lg', '¿Quitar el convenio de ' ~ u.name ~ '? Sus citas ya agendadas conservan el precio.') }}</td>
               </tr>
             {% endfor %}
           </tbody>

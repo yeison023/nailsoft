@@ -67,3 +67,23 @@ document.getElementById('foto-modal').addEventListener('show.bs.modal', (ev) => 
 {% macro foto_servicio(s, clase, alt='') -%}
     <span class="foto-marco {{ clase }}"><img src="{{ s.imagen_url }}" alt="{{ alt }}" loading="lazy" style="{{ s.imagen_estilo }}"></span>
 {%- endmacro %}
+
+
+{# Menú de mensajes de WhatsApp listos para enviar a la clienta de una cita. #}
+{% macro whatsapp_menu(r, alinear='end') -%}
+    {% set opciones = mensajes_whatsapp(r) %}
+    {% if opciones %}
+    <div class="dropdown d-inline-block">
+        <button class="btn btn-wa btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                aria-label="Enviar WhatsApp a {{ r.client.name }}"><i class="bi bi-whatsapp"></i><span class="d-none d-xl-inline">WhatsApp</span></button>
+        <ul class="dropdown-menu dropdown-menu-{{ alinear }}">
+            <li class="dropdown-header small">Mensaje para {{ r.client.name.split()[0] }}</li>
+            {% for o in opciones %}
+                <li><a class="dropdown-item" href="{{ o.url }}" target="_blank" rel="noopener"><i class="bi bi-{{ o.icono }}"></i>{{ o.etiqueta }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% else %}
+    <span class="small text-2" title="La clienta no tiene un celular válido"><i class="bi bi-whatsapp"></i> sin celular</span>
+    {% endif %}
+{%- endmacro %}

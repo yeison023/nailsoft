@@ -418,3 +418,8 @@ details.table-view summary { cursor: pointer; color: var(--yq-ink-2); font-size:
   .site-nav .nav-link i { display: none; }
   .site-nav .user-chip span:not(.avatar) { display: none; }
 }
+
+/* ---------- Botón de WhatsApp ---------- */
+.btn-wa { color: #1f7a4d; background: #e6f4ec; border: 1px solid #cfe9da; }
+.btn-wa:hover, .btn-wa:focus, .btn-wa.show { color: #fff; background: #1f7a4d; border-color: #1f7a4d; }
+.btn-wa span { margin-left: .3rem; }

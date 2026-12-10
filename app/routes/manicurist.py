@@ -9,6 +9,7 @@ from app.models.reservation import Reservation
 from app.services import notificaciones
 from app.services.reservas import ReservaError, aplicar_reserva, cambiar_estado
 from app.utils.decorators import role_required
+from app.utils.whatsapp import mensajes_cita
 
 bp = Blueprint("manicurist", __name__, url_prefix="/manicurist")
 
@@ -70,6 +71,7 @@ def eventos():
                 "estado": r.status.name,
                 "abono": r.abono_requerido if r.espera_abono else 0,
                 "convenio": r.client.convenio_vigente.sigla if r.client.convenio_vigente else "",
+                "whatsapp": [{k: o[k] for k in ("etiqueta", "icono", "url")} for o in mensajes_cita(r)],
             },
         }
         for r in reservas

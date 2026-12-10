@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import page_head, estado, csrf %}
+{% from "macros.html" import page_head, estado, csrf, whatsapp_menu %}
 
 {% block title %}Editar reserva{% endblock %}
 
@@ -70,6 +70,7 @@
               {% if reserva.status.name == 'CANCELADO' %}<dt>Cancelación</dt><dd>{{ 'Tardía (con sanción)' if reserva.cancelacion_tardia else 'A tiempo' }}</dd>{% endif %}
               <dt>Total</dt><dd class="fw-medium">{{ reserva.total|currency }}</dd>
             </dl>
+            <div class="mt-3">{{ whatsapp_menu(reserva, 'start') }}</div>
           </div>
         </div>
       </div>

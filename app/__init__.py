@@ -65,6 +65,11 @@ def create_app(config_class=Config):
                  "septiembre", "octubre", "noviembre", "diciembre"]
         return f"{dias[d.weekday()]} {d.day} de {meses[d.month - 1]} de {d.year}"
 
+    # Globales (no context_processor) para que también las vean las macros importadas.
+    from app.utils.whatsapp import mensaje_convenio, mensajes_cita
+    app.add_template_global(mensajes_cita, "mensajes_whatsapp")
+    app.add_template_global(mensaje_convenio, "whatsapp_convenio")
+
     @app.template_global()
     def whatsapp_url(texto=""):
         """Enlace a WhatsApp del spa con un mensaje ya escrito."""
