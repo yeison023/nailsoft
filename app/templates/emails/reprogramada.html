@@ -1,0 +1,16 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Nuevo horario: {{ r.date|fecha_larga }}, {{ r.time|hora }}{% endblock %}
+{% block titulo %}{% if para == 'cliente' %}Tu cita cambió{% else %}Cita actualizada{% endif %}{% endblock %}
+{% block cuerpo %}
+{% if para == 'cliente' %}
+  <p>Hola, {{ r.client.name.split()[0] }}. Actualizamos tu cita.
+  {% if (r.date, r.time) != (antes.date, antes.time) %}Antes era el <strong>{{ antes.date|fecha_larga }}</strong> a las {{ antes.time|hora }}; estos son los nuevos datos:{% else %}Estos son los datos actuales:{% endif %}</p>
+  {% include "emails/_detalle.html" %}
+{% else %}
+  <p>Hola, {{ r.manicurista.name.split()[0] }}. {% if r.manicurista_id != antes.manicurista_id %}Te asignaron esta cita.{% else %}Esta cita cambió de horario (antes: {{ antes.date|fecha_larga }}, {{ antes.time|hora }}).{% endif %}</p>
+  {% set mostrar_cliente = True %}
+  {% include "emails/_detalle.html" %}
+{% endif %}
+{% endblock %}
+{% block boton %}{{ 'Ver mis citas' if para == 'cliente' else 'Ver mi agenda' }}{% endblock %}
+{% block nota %}{% if para == 'cliente' %}Si el nuevo horario no te sirve, escríbenos por WhatsApp.{% endif %}{% endblock %}

@@ -1,70 +1,46 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, vacio, estado, lugar, csrf %}
 
-{% block title %}Gestión de Reservas{% endblock %}
+{% block title %}Reservas{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<div class="page">
+  <div class="container">
+    {{ page_head('Administración', 'Reservas', 'Todas las citas del spa, de la más reciente a la más antigua.') }}
 
-<div class="container mt-5">
-    <h2 class="text-center mb-4" style="color:#d147a3;">📅 Gestión de Reservas</h2>
-
-    <div class="table-responsive">
-        <table class="table table-hover align-middle text-center reservation-table">
-            <thead class="table-primary">
-                <tr>
-                    <th>Fecha</th>
-                    <th>Horario</th>
-                    <th>Cliente</th>
-                    <th>Manicurista</th>
-                    <th>Servicio</th>
-                    <th>Precio</th>
-                    <th>Acciones</th>
-                    <th>Ubicación</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for r in reservas %}
-                <tr>
-                    <td>{{ r.date.strftime('%d/%m/%Y') }}</td>
-                    <td>{{ r.start_time.strftime('%H:%M') }} - {{ r.end_time.strftime('%H:%M') }}</td>
-                    <td>{{ r.client.name }}</td>
-                    <td>{{ r.manicurista.name }}</td>
-                    <td>{{ r.service.nombre }}</td>
-                    <td>{% if r.location == 'SPA' %}
-                                    {{ r.service.precio }}</td>
-                                    {% else %}
-                                    ${{ "{:,.0f}".format(r.service.precio+20000) }}</td>
-                                    {% endif %}
-                    <td>
-                        <a href="{{ url_for('admin.editar_reserva', id=r.id) }}" class="btn btn-outline-primary btn-sm btn-edit">✏️ Editar</a>
-                        <a href="{{ url_for('admin.eliminar_reserva', id=r.id) }}" 
-                           class="btn btn-outline-danger btn-sm btn-delete"
-                           onclick="return confirm('¿Eliminar esta reserva?');">🗑 Eliminar</a>
-                    </td>
-                    <td>
-                        {% if r.location == 'SPA' %}
-                            <span class="badge bg-info text-dark">En el Spa</span>
-                        {% else %}
-                            <span class="badge bg-secondary">A domicilio</span><br>
-                            <small>{{ r.address }}</small>
-                            <small class="text-muted"></small>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="7">No hay reservas registradas</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="5" class="text-end"><strong>Total</strong></td>
-                    <td><strong>${{ "{:,.0f}".format(total) }}</strong></td>
-                    <td></td>
-                </tr>
-            </tfoot>
+    <div class="card-yq">
+      {% if reservas %}
+      <div class="table-responsive">
+        <table class="table-yq">
+          <thead><tr><th>Fecha</th><th>Clienta</th><th>Servicio</th><th>Manicurista</th><th>Lugar</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead>
+          <tbody>
+            {% for r in reservas %}
+              <tr class="{% if r.status == ReservationStatus.RECHAZADO %}row-muted{% endif %}">
+                <td class="text-nowrap">{{ r.date.strftime('%d/%m/%Y') }}<span class="sub">{{ r.time.strftime('%H:%M') }} – {{ r.end_time.strftime('%H:%M') }}</span></td>
+                <td>{{ r.client.name }}<span class="sub">{{ r.cellphone or r.client.email }}</span></td>
+                <td>{{ r.service.nombre }}</td>
+                <td>{{ r.manicurista.name }}</td>
+                <td>{{ lugar(r) }}{% if r.es_domicilio %}<span class="sub">{{ r.address }}</span>{% endif %}</td>
+                <td>{{ estado(r.status) }}</td>
+                <td class="num">{{ r.total|currency }}</td>
+                <td class="text-end text-nowrap">
+                  <a href="{{ url_for('admin.editar_reserva', id=r.id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i>Editar</a>
+                  <form method="POST" action="{{ url_for('admin.eliminar_reserva', id=r.id) }}" class="d-inline"
+                        onsubmit="return confirm('¿Eliminar esta reserva? Esta acción no se puede deshacer.');">
+                    {{ csrf() }}
+                    <button type="submit" class="btn btn-danger-soft btn-sm" aria-label="Eliminar reserva de {{ r.client.name }}"><i class="bi bi-trash3"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><td colspan="6" class="text-end">Total (sin rechazadas)</td><td class="num">{{ total|currency }}</td><td></td></tr></tfoot>
         </table>
+      </div>
+      {% else %}
+        {{ vacio('calendar2', 'No hay reservas registradas', 'Cuando las clientas reserven, aparecerán aquí.') }}
+      {% endif %}
     </div>
+  </div>
 </div>
 {% endblock %}

@@ -1,118 +1,92 @@
-from flask import Blueprint, render_template, request, flash, redirect, url_for, abort
-from flask_login import login_required, current_user
-from app.models.reservation import Reservation
-from app.models.user import User
-from app.models.service import Service
-from app.models.enums import RoleEnum
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
+
 from app.extensions import db
-from datetime import datetime, time as dt_time, timedelta
+from app.models.enums import ReservationStatus, RoleEnum
+from app.models.reservation import Reservation
+from app.models.service import Service
+from app.models.user import User
+from app.services import notificaciones
+from app.services.reservas import (
+    ReservaError,
+    aplicar_reserva,
+    parse_fecha,
+    parse_hora,
+    parse_int,
+)
+from app.utils.decorators import role_required
+from app.utils.forms import limpiar
 
-bp = Blueprint('client', __name__, url_prefix='/client')
+bp = Blueprint("client", __name__, url_prefix="/client")
 
-HORA_INICIO = dt_time(7, 0)
-HORA_FIN = dt_time(20, 0)
 
-@bp.route('/reserve', methods=['GET', 'POST'])
+@bp.route("/reserve", methods=["GET", "POST"])
 @login_required
+@role_required(RoleEnum.CLIENTE)
 def reserve():
+    manicurists = User.query.filter_by(role=RoleEnum.MANICURISTA, activo=True).order_by(User.name).all()
+    services = Service.query.filter_by(activo=True).order_by(Service.nombre).all()
 
-    manicurists = User.query.filter_by(role=RoleEnum.MANICURISTA).all()
-    services = Service.query.all()
+    if request.method == "POST":
+        try:
+            reserva = Reservation(client_id=current_user.id)
+            aplicar_reserva(
+                reserva,
+                fecha=parse_fecha(request.form.get("date")),
+                hora=parse_hora(request.form.get("time")),
+                manicurista_id=parse_int(request.form.get("manicurist"), "manicurista"),
+                service_id=parse_int(request.form.get("service"), "servicio"),
+                location=request.form.get("location"),
+                address=request.form.get("address"),
+                por_cliente=True,
+            )
+            reserva.cellphone = limpiar(request.form.get("cellphone")) or current_user.cellphone
+            db.session.add(reserva)
+            db.session.commit()
+        except ReservaError as e:
+            db.session.rollback()
+            flash(str(e), "danger")
+            return render_template("client/reserve.html", manicurists=manicurists,
+                                   services=services, form=request.form), 400
 
-    if request.method == 'POST':
-        date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
-        start_time = datetime.strptime(request.form['time'], '%H:%M').time()
-        manicurista_id = int(request.form['manicurist'])
-        service_id = int(request.form['service'])
-        location = request.form['location']
-        cellphone = request.form.get('cellphone', current_user.cellphone)
-        address = request.form.get('address', None)
+        notificaciones.reserva_creada(reserva)
+        estado = "confirmada" if reserva.status == ReservationStatus.CONFIRMADO else "registrada"
+        flash(f"Tu reserva quedó {estado}. Total a pagar: ${reserva.total:,.0f}".replace(",", "."), "success")
+        return redirect(url_for("client.mis_reservas"))
 
-        # Definir costo adicional por domicilio
-        additional_cost = 20000 if location == 'DOMICILIO' else 0
-
-        # 📆 VALIDAR DÍA
-        if date.weekday() > 5:
-            flash('❌ Solo se permiten reservas de lunes a sábado')
-            return redirect(url_for('client.reserve'))
-
-        # ⏰ VALIDAR HORARIO
-        if not (HORA_INICIO <= start_time <= HORA_FIN):
-            flash('❌ Horario permitido: 7:00 a.m. a 8:00 p.m.')
-            return redirect(url_for('client.reserve'))
-
-        # 🧑‍🔧 VALIDAR MANICURISTA
-        manicurist = User.query.get_or_404(manicurista_id)
-        if manicurist.role != RoleEnum.MANICURISTA:
-            abort(400)
-
-        # ⏱️ CALCULAR HORA FIN SEGÚN SERVICIO
-        service = Service.query.get_or_404(service_id)
-        start_dt = datetime.combine(date, start_time)
-        end_dt = start_dt + timedelta(minutes=service.duracion)
-        end_time = end_dt.time()
-
-        if end_time > HORA_FIN:
-            flash('❌ El servicio termina fuera del horario permitido')
-            return redirect(url_for('client.reserve'))
-
-        # 🔍 VALIDAR CRUCE DE HORARIOS
-        reservations = Reservation.query.filter_by(
-        manicurista_id=manicurista_id,
-        date=date
-        ).all()
-
-        for r in reservations:
-            r_start = r.time
-            r_end = (datetime.combine(date, r.time) + timedelta(minutes=r.service.duracion)).time()
-
-        conflict = False
-        for r in reservations:
-            if r_start < end_time and r_end > start_time:
-                conflict = True
-                break
-
-        if conflict:
-            flash('❌ La manicurista ya tiene una reserva en ese horario')
-            return redirect(url_for('client.reserve'))
-
-        # ✅ CREAR RESERVA
-        reservation = Reservation(
-        date=date,
-        time=start_time,   # 👈 ESTA es la columna real
-        client_id=current_user.id,
-        manicurista_id=manicurista_id,
-        service_id=service_id,
-        location=location,
-        cellphone=current_user.cellphone,
-        address=address
-        )
+    return render_template("client/reserve.html", manicurists=manicurists,
+                           services=services, form={})
 
 
-        db.session.add(reservation)
-        db.session.commit()
-        reservation.total_price = reservation.service.precio + additional_cost
-
-        flash('✅ Reserva creada exitosamente')
-        return redirect(url_for('client.reserve'))
-
-    return render_template(
-        'client/reserve.html',
-        manicurists=manicurists,
-        services=services
-    )
-
-@bp.route('/mis-reservas')
+@bp.route("/mis-reservas")
 @login_required
+@role_required(RoleEnum.CLIENTE)
 def mis_reservas():
-
     reservas = (
-        Reservation.query
-        .filter_by(client_id=current_user.id)
+        Reservation.query.filter_by(client_id=current_user.id)
         .order_by(Reservation.date.desc(), Reservation.time)
         .all()
     )
-    return render_template(
-        'client/mis_reservas.html',
-        reservas=reservas
-    )
+    return render_template("client/mis_reservas.html", reservas=reservas)
+
+
+@bp.route("/calendario")
+@login_required
+@role_required(RoleEnum.CLIENTE)
+def calendario():
+    return render_template("client/calendario.html")
+
+
+@bp.route("/calendario/eventos")
+@login_required
+@role_required(RoleEnum.CLIENTE)
+def eventos_cliente():
+    reservas = Reservation.query.filter_by(client_id=current_user.id).all()
+    return jsonify([
+        {
+            "title": f"{r.service.nombre} ({r.status.value})",
+            "start": f"{r.date.isoformat()}T{r.time.strftime('%H:%M')}",
+            "end": f"{r.date.isoformat()}T{r.end_time.strftime('%H:%M')}",
+        }
+        for r in reservas
+    ])

@@ -1,102 +1,172 @@
 {% extends "base.html" %}
+{% from "macros.html" import csrf, page_head, vacio %}
+
+{% block title %}Reservar cita{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-5 col-md-7 col-sm-10">
-            <div class="card p-4 shadow-lg rounded-4 form-card">
-                <div class="card p-4 shadow-lg rounded-4 form-card">
-                  <h2 class="text-center mb-4" style="color:#d147a3;">💅 Reservar cita para {{ current_user.name }}</h2>
-                  {% with messages = get_flashed_messages() %} 
-                    {% if messages %}
-                      <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                        {% for msg in messages %}
-                         <p class="mb-0">{{ msg }}</p>
-                        {% endfor %}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                      </div>
-                    {% endif %}
-                  {% endwith %}
+{% set reglas = reglas_spa() %}
+{% set semana = semana_spa() %}
+{% set abiertos = semana|selectattr('abierto')|list %}
+{% set hora_min = abiertos|map(attribute='apertura')|min %}
+{% set hora_max = abiertos|map(attribute='cierre')|max %}
+<div class="page">
+  <div class="container">
+    {{ page_head('Nueva cita', 'Reserva tu cita', 'Hola, ' ~ current_user.name.split()[0] ~ '. Elige tu servicio, el día y la hora.') }}
 
-                <form method="POST" class="reservation-form">
-                    <!-- Fecha -->
-                    <div class="mb-3 position-relative">
-                        <label for="date" class="form-label">Fecha</label>
-                        <span class="input-icon">📅</span>
-                        <input type="date" class="form-control ps-5" name="date" id="date" required oninput="validateDay(this)">
-                    </div>
+    {% if not services or not manicurists %}
+      <div class="card-yq">{{ vacio('calendar2-x', 'Aún no hay agenda disponible', 'Por ahora no hay servicios o manicuristas disponibles. Intenta más tarde.') }}</div>
+    {% else %}
+    {% set servicio_sel = form.get('service') or (services[0].id|string) %}
+    <form method="POST" class="row g-4" id="form-reserva">
+      {{ csrf() }}
+      <div class="col-lg-8">
+        <div class="card-yq card-yq-body p-4">
 
-                    <!-- Hora -->
-                    <div class="mb-3 position-relative">
-                        <label for="time" class="form-label">Hora</label>
-                        <span class="input-icon">⏰</span>
-                        <input type="time" class="form-control ps-5" name="time" id="time" min="07:00" max="20:00" required>
-                    </div>
+          <div class="step-title"><span>1</span>Servicio</div>
+          <div class="row g-2 mb-4">
+            {% for s in services %}
+              <div class="col-sm-6">
+                <label class="choice">
+                  <input type="radio" name="service" value="{{ s.id }}" data-nombre="{{ s.nombre }}" data-precio="{{ s.precio }}" data-duracion="{{ s.duracion }}"
+                         {% if servicio_sel == s.id|string %}checked{% endif %} required>
+                  <span class="box d-flex justify-content-between align-items-center gap-2">
+                    {% if s.tiene_imagen %}<img class="svc-thumb" src="{{ s.imagen_url }}" alt="" loading="lazy">{% endif %}
+                    <span class="flex-grow-1"><span class="name d-block">{{ s.nombre }}</span><span class="small-meta"><i class="bi bi-clock me-1"></i>{{ s.duracion }} min</span></span>
+                    <span class="price tabular">{{ s.precio|currency }}</span>
+                  </span>
+                </label>
+              </div>
+            {% endfor %}
+          </div>
 
-                    <!-- Manicurista -->
-                    <div class="mb-3 position-relative">
-                        <label for="manicurist" class="form-label">Manicurista</label>
-                        <span class="input-icon">🧑‍🔧</span>
-                        <select class="form-select ps-5" name="manicurist" id="manicurist" required>
-                            {% for m in manicurists %}
-                                <option value="{{ m.id }}">{{ m.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <!-- Servicio -->
-                    <div class="mb-4 position-relative">
-                        <label for="service" class="form-label">Servicio</label>
-                        <span class="input-icon">💖</span>
-                        <select class="form-select ps-5" name="service" id="service" required>
-                            {% for s in services %}
-                                <option value="{{ s.id }}">{{ s.nombre }} ({{ s.duracion }} min) {{ s.precio|currency }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="location" class="form-label">Lugar del servicio</label>
-                        <select class="form-select" id="location" name="location" required onchange="toggleAddress()">
-                            <option value="SPA" selected>En el Spa</option>
-                            <option value="DOMICILIO">A domicilio</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3" id="address-div" style="display:none;">
-                        <label for="address" class="form-label">Dirección</label>
-                        <input type="text" class="form-control" id="address" name="address" placeholder="Dirección del domicilio">
-                        <small class="text-muted">El servicio a domicilio tiene un costo adicional de $20.000.</small>
-                    </div>
-
-                    <script>
-                        function toggleAddress() {
-                        const location = document.getElementById('location').value;
-                        const addressDiv = document.getElementById('address-div');
-                        if(location === 'DOMICILIO'){
-                            addressDiv.style.display = 'block';
-                        } 
-                        else {
-                        addressDiv.style.display = 'none';
-                            document.getElementById('address').value = '';
-                        }
-                        }
-                    </script>       
-
-                    <button type="submit" class="btn btn-primary w-100 btn-reserve">Reservar</button>
-                </form>
+          <div class="step-title"><span>2</span>Día y hora</div>
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+              <label for="date" class="form-label">Fecha</label>
+              <div class="input-icon"><i class="bi bi-calendar3"></i>
+                <input type="date" class="form-control" name="date" id="date" required value="{{ form.get('date', '') }}"></div>
+              <div class="form-text">{{ horario_spa()|join('; ') }}.</div>
             </div>
-        </div>
-    </div>
-</div>
+            <div class="col-sm-6">
+              <label for="time" class="form-label">Hora</label>
+              <div class="input-icon"><i class="bi bi-clock"></i>
+                <input type="time" class="form-control" name="time" id="time" min="{{ hora_min.strftime('%H:%M') }}" max="{{ hora_max.strftime('%H:%M') }}" step="300" required value="{{ form.get('time', '') }}"></div>
+              <div class="form-text">El servicio debe terminar antes del cierre.{% if reglas.antelacion_minima_horas %} Reserva con al menos {{ reglas.antelacion_minima_horas }} {{ 'hora' if reglas.antelacion_minima_horas == 1 else 'horas' }} de anticipación.{% endif %}</div>
+            </div>
+          </div>
 
+          <div class="step-title"><span>3</span>Manicurista</div>
+          <div class="row g-2 mb-4">
+            {% for m in manicurists %}
+              <div class="col-sm-6 col-md-4">
+                <label class="choice">
+                  <input type="radio" name="manicurist" value="{{ m.id }}" data-nombre="{{ m.name }}" required
+                         {% if form.get('manicurist') == m.id|string or (not form.get('manicurist') and loop.first) %}checked{% endif %}>
+                  <span class="box d-flex align-items-center gap-2">
+                    <span class="avatar">{{ m.name[:1]|upper }}</span><span class="name">{{ m.name }}</span>
+                  </span>
+                </label>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="step-title"><span>4</span>Lugar y contacto</div>
+          {% set lugares = [('SPA', 'En el spa', 'Te esperamos en nuestro espacio.', 'gem')] %}
+          {% if reglas.permite_domicilio %}{% set lugares = lugares + [('DOMICILIO', 'A domicilio', '+ ' ~ (reglas.recargo_domicilio|currency) ~ ' de recargo.', 'house-heart')] %}{% endif %}
+          <div class="row g-2 mb-3">
+            {% for valor, titulo, texto, icono in lugares %}
+              <div class="col-sm-6">
+                <label class="choice">
+                  <input type="radio" name="location" value="{{ valor }}"
+                         {% if form.get('location', 'SPA') == valor %}checked{% endif %}>
+                  <span class="box d-flex gap-2"><i class="bi bi-{{ icono }} text-rose fs-5"></i>
+                    <span><span class="name d-block">{{ titulo }}</span><span class="small-meta">{{ texto }}</span></span></span>
+                </label>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="mb-3" id="address-div" hidden>
+            <label for="address" class="form-label">Dirección</label>
+            <div class="input-icon"><i class="bi bi-geo-alt"></i>
+              <input type="text" class="form-control" id="address" name="address" placeholder="Calle, número, barrio y ciudad" value="{{ form.get('address', '') }}"></div>
+          </div>
+          <div>
+            <label for="cellphone" class="form-label">Celular de contacto</label>
+            <div class="input-icon"><i class="bi bi-phone"></i>
+              <input type="tel" class="form-control" id="cellphone" name="cellphone" value="{{ form.get('cellphone', current_user.cellphone or '') }}"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4">
+        <div class="card-yq summary">
+          <div class="card-yq-head"><h2>Resumen de tu cita</h2></div>
+          <div class="card-yq-body">
+            <dl>
+              <dt>Servicio</dt><dd id="r-servicio">—</dd>
+              <dt>Duración</dt><dd id="r-duracion">—</dd>
+              <dt>Fecha</dt><dd id="r-fecha">—</dd>
+              <dt>Hora</dt><dd id="r-hora">—</dd>
+              <dt>Con</dt><dd id="r-mani">—</dd>
+              <dt id="r-recargo-l" hidden>Domicilio</dt><dd id="r-recargo" hidden>{{ reglas.recargo_domicilio|currency }}</dd>
+            </dl>
+            <div class="total"><span class="text-2">Total</span><strong class="tabular" id="r-total">—</strong></div>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Confirmar reserva</button>
+            <p class="form-text text-center mt-3 mb-0">{{ 'Tu cita quedará confirmada al instante.' if reglas.confirmacion_automatica else 'Tu cita quedará pendiente hasta que el spa la confirme.' }}</p>
+          </div>
+        </div>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script>
-function validateDay(input) {
-    const date = new Date(input.value);
-    if (date.getDay() === 0) {
-        alert("❌ No se permiten reservas los domingos");
-        input.value = "";
+(function () {
+  const form = document.getElementById('form-reserva');
+  if (!form) return;
+  const RECARGO = {{ reglas_spa().recargo_domicilio|int }};
+  const DIAS_CERRADOS = {{ semana_spa()|rejectattr('abierto')|map(attribute='dia')|map('int')|list|tojson }}; // 0 = lunes
+  const $ = (id) => document.getElementById(id);
+  const moneda = (v) => '$' + Number(v).toLocaleString('es-CO');
+  const fecha = $('date'), hora = $('time'), address = $('address');
+
+  // Sin fechas pasadas (fecha local del navegador).
+  const hoy = new Date();
+  fecha.min = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+  function actualizar() {
+    const s = form.querySelector('input[name=service]:checked');
+    const m = form.querySelector('input[name=manicurist]:checked');
+    const lugar = form.querySelector('input[name=location]:checked');
+    const domicilio = !!lugar && lugar.value === 'DOMICILIO';
+    $('address-div').hidden = !domicilio;
+    address.required = domicilio;
+    $('r-recargo').hidden = $('r-recargo-l').hidden = !domicilio;
+    $('r-servicio').textContent = s ? s.dataset.nombre : '—';
+    $('r-duracion').textContent = s ? s.dataset.duracion + ' min' : '—';
+    $('r-mani').textContent = m ? m.dataset.nombre : '—';
+    $('r-fecha').textContent = fecha.value
+      ? new Date(fecha.value + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) : '—';
+    $('r-hora').textContent = hora.value
+      ? new Date('2000-01-01T' + hora.value).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '—';
+    $('r-total').textContent = s ? moneda(Number(s.dataset.precio) + (domicilio ? RECARGO : 0)) : '—';
+  }
+
+  fecha.addEventListener('change', () => {
+    // "YYYY-MM-DD" a mediodía local para no correr el día por la zona horaria.
+    // getDay(): 0 = domingo; en el servidor 0 = lunes.
+    if (fecha.value && DIAS_CERRADOS.includes((new Date(fecha.value + 'T12:00:00').getDay() + 6) % 7)) {
+      alert('Ese día no atendemos. Elige otro día.');
+      fecha.value = '';
     }
-}
+    actualizar();
+  });
+  form.addEventListener('change', actualizar);
+  hora.addEventListener('input', actualizar);
+  actualizar();
+})();
 </script>
 {% endblock %}

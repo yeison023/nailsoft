@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "macros.html" import galeria_fotos %}
+
+{% block title %}Nuestros trabajos{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="script" style="font-size:2.2rem">Nuestros trabajos</div>
+      <h1 class="h2">Hechos a mano, con amor</h1>
+      <p>Una muestra de los diseños que han salido de nuestro spa. Toca una foto para verla en grande.</p>
+    </div>
+    {{ galeria_fotos(galeria) }}
+    <div class="text-center mt-5">
+      <a href="{{ url_for('client.reserve') if current_user.is_authenticated and current_user.role == RoleEnum.CLIENTE else url_for('auth.register') if not current_user.is_authenticated else url_for('public.index') }}"
+         class="btn btn-primary btn-lg">Quiero el mío: reservar cita</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

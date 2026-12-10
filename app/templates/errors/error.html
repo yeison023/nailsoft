@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <div>
+    <div class="code">{{ code }}</div>
+    <div class="ornament my-3"><i class="bi bi-suit-heart-fill"></i></div>
+    <h1 class="mb-2">{{ {403: 'Acceso restringido', 404: 'Página no encontrada', 413: 'Archivo demasiado pesado'}.get(code, 'Algo salió mal') }}</h1>
+    <p class="text-2 mb-4">{{ message }}</p>
+    <a href="{{ url_for('public.index') }}" class="btn btn-primary">Volver al inicio</a>
+  </div>
+</div>
+{% endblock %}

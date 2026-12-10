@@ -1,0 +1,9 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Crea tu contraseña para entrar a la plataforma.{% endblock %}
+{% block titulo %}Hola, {{ user.name.split()[0] }}{% endblock %}
+{% block cuerpo %}
+<p>Creamos tu cuenta en la plataforma de <strong>Yury Quevedo Nails</strong>{% if user.role.name == 'MANICURISTA' %} para que gestiones tu agenda de citas{% elif user.role.name == 'ADMIN' %} como administradora{% endif %}.</p>
+<p>Para empezar, elige tu contraseña con el siguiente botón. Tu usuario es <strong>{{ user.email }}</strong>.</p>
+{% endblock %}
+{% block boton %}Crear mi contraseña{% endblock %}
+{% block nota %}El enlace vence en 7 días y solo se puede usar una vez. Si vence, usa «¿Olvidaste tu contraseña?» en la página de ingreso.{% endblock %}

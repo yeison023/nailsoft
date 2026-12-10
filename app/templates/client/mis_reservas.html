@@ -1,76 +1,44 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, vacio, estado, lugar %}
+
+{% block title %}Mis citas{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<div class="page">
+  <div class="container">
+    {% call page_head('Tu cuenta', 'Mis citas', 'El historial y el estado de todas tus reservas.') %}
+      <a href="{{ url_for('client.calendario') }}" class="btn btn-outline-primary"><i class="bi bi-calendar3"></i>Ver calendario</a>
+      <a href="{{ url_for('client.reserve') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i>Nueva cita</a>
+    {% endcall %}
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-18 col-md-12 col-sm-12">
-            <div class="card shadow-lg rounded-4 p-4 reservas-card">
-                <h2 class="text-center mb-4" style="color:#d147a3;">📅 Mis Reservas</h2>
-
-                {% if reservas %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle text-center">
-                        <thead class="table-primary">
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Hora</th>
-                                <th>Manicurista</th>
-                                <th>Teléfono Manicurista</th>
-                                <th>Servicio</th>
-                                <th>Teléfono Cliente</th>
-                                <th>Estado</th>
-                                <th>Precio</th>
-                                <th>Locación</th>
-                                <th>Precio Total</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for r in reservas %}
-                            <tr>
-                                <td>{{ r.date.strftime('%Y-%m-%d') }}</td>
-                                <td>{{ r.start_time.strftime('%H:%M') }} - {{ r.end_time.strftime('%H:%M') }}</td>
-                                <td>{{ r.manicurista.name }}</td>
-                                <td>{{ r.manicurista.cellphone }}</td>
-                                <td>{{ r.service.nombre }}</td>
-                                <td>{{ r.cellphone }}</td>
-                                <td>
-                                    {% if r.status.value == 'pendiente' %}
-                                        <span class="badge bg-warning text-dark">{{ r.status.value|capitalize }}</span>
-                                    {% elif r.status.value == 'confirmado' %}
-                                        <span class="badge bg-success">{{ r.status.value|capitalize }}</span>
-                                    {% elif r.status.value == 'rechazado' %}
-                                        <span class="badge bg-danger">{{ r.status.value|capitalize }}</span>
-                                    {% elif r.status.value == 'finalizado' %}
-                                        <span class="badge bg-secondary">{{ r.status.value|capitalize }}</span>
-                                    {% endif %}
-                                </td>
-                                <td>{{ r.service.precio }}</td>
-                                <td>
-                                    {% if r.location == 'SPA' %}
-                                        <span class="badge bg-info text-dark">En el Spa</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">A domicilio</span><br>
-                                        <small>{{ r.address }}</small>
-                                        <small class="text-muted">+ $20,000 domicilio</small>
-                                    {% endif %}
-                                </td>
-                                <td>{% if r.location == 'SPA' %}
-                                    {{ r.service.precio }}</td>
-                                    {% else %}
-                                    {{ r.service.precio+20000 }}</td>
-                                    {% endif %}
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <p class="text-center mt-3">No tienes reservas registradas.</p>
-                {% endif %}
+    <div class="card-yq">
+      {% for r in reservas %}
+        <div class="appt {% if r.status == ReservationStatus.RECHAZADO %}is-inactive{% endif %}">
+          <div class="appt-date">
+            <div class="m">{{ ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][r.date.month - 1] }}</div>
+            <div class="d">{{ r.date.day }}</div>
+          </div>
+          <div class="appt-body">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="appt-title">{{ r.service.nombre }}</span>{{ estado(r.status) }}
             </div>
+            <div class="appt-meta">
+              <span><i class="bi bi-clock"></i>{{ r.date.strftime('%d/%m/%Y') }} · {{ r.start_time.strftime('%H:%M') }} – {{ r.end_time.strftime('%H:%M') }}</span>
+              <span><i class="bi bi-person"></i>{{ r.manicurista.name }}{% if r.manicurista.cellphone %} · {{ r.manicurista.cellphone }}{% endif %}</span>
+              <span>{% if r.es_domicilio %}<i class="bi bi-house-heart"></i>{{ r.address }}{% else %}<i class="bi bi-gem"></i>En el spa{% endif %}</span>
+            </div>
+          </div>
+          <div class="appt-price">
+            <div class="total tabular">{{ r.total|currency }}</div>
+            {% if r.es_domicilio %}<div class="small text-2">incluye {{ r.recargo_domicilio|currency }} de domicilio</div>{% endif %}
+          </div>
         </div>
+      {% else %}
+        {% call vacio('calendar2-heart', 'Aún no tienes citas', 'Reserva tu primera cita y aparecerá aquí.') %}
+          <a href="{{ url_for('client.reserve') }}" class="btn btn-primary">Reservar cita</a>
+        {% endcall %}
+      {% endfor %}
     </div>
+  </div>
 </div>
 {% endblock %}

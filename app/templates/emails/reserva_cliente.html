@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+{% block preheader %}{{ r.service.nombre }} · {{ r.date|fecha_larga }}, {{ r.time|hora }}{% endblock %}
+{% block titulo %}{{ '¡Tu cita está confirmada!' if confirmada else 'Recibimos tu solicitud' }}{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ r.client.name.split()[0] }}.
+{% if confirmada %}Tu cita quedó confirmada. Te esperamos.{% else %}Tu cita quedó registrada y está <strong>pendiente de confirmación</strong>. Te escribiremos en cuanto la confirmemos.{% endif %}</p>
+{% include "emails/_detalle.html" %}
+{% endblock %}
+{% block boton %}Ver mis citas{% endblock %}
+{% block nota %}¿Necesitas cambiar o cancelar tu cita? Escríbenos por WhatsApp con tiempo y con gusto te ayudamos.{% endblock %}

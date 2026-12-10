@@ -1,78 +1,168 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, vacio, estado, lugar %}
+
+{% block title %}Mi agenda{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.11/locales/es.global.min.js"></script>
+{% endblock %}
+
+{% macro acciones(r) %}
+  <div class="d-flex flex-wrap gap-1 justify-content-end">
+    {% if r.status == ReservationStatus.PENDIENTE %}
+      <button class="btn btn-outline-primary btn-sm" data-estado="CONFIRMADO" data-id="{{ r.id }}"><i class="bi bi-check2"></i>Confirmar</button>
+      <button class="btn btn-danger-soft btn-sm" data-estado="RECHAZADO" data-id="{{ r.id }}">Rechazar</button>
+    {% elif r.status == ReservationStatus.CONFIRMADO %}
+      <button class="btn btn-outline-primary btn-sm" data-estado="FINALIZADO" data-id="{{ r.id }}"><i class="bi bi-check2-all"></i>Finalizar</button>
+      <button class="btn btn-ghost btn-sm" data-estado="PENDIENTE" data-id="{{ r.id }}">Dejar pendiente</button>
+    {% else %}
+      <button class="btn btn-ghost btn-sm" data-estado="PENDIENTE" data-id="{{ r.id }}">Reabrir</button>
+    {% endif %}
+  </div>
+{% endmacro %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<div class="page">
+  <div class="container">
+    {{ page_head('Manicurista', 'Mi agenda', 'Tus citas asignadas. Arrastra una cita en el calendario para reprogramarla.') }}
 
-<div class="container my-4">
-    <h2 class="mb-4 text-center">📅 Mi Agenda</h2>
+    <div class="card-yq mb-4">
+      <div class="card-yq-body">
+        <div id="calendar"></div>
+        <div class="legend mt-3">
+          <span><i style="background:#8a6420"></i>Pendiente</span>
+          <span><i style="background:#4a5590"></i>Confirmada</span>
+          <span><i style="background:#2f6b4a"></i>Finalizada</span>
+          <span><i style="background:#8f7d80"></i>Rechazada</span>
+        </div>
+      </div>
+    </div>
 
-    {% if reservations %}
-    <div class="table-responsive shadow-sm rounded">
-        <table class="table table-hover align-middle text-center">
-            <thead class="table-light">
-                <tr>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Hora</th>
-                    <th scope="col">Cliente</th>
-                    <th scope="col">Servicio</th>
-                    <th scope="col">Locación</th>
-                    <th scope="col">Precio</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for r in reservations %}
-                <tr>
-                    <td>{{ r.date.strftime('%d/%m/%Y') }}</td>
-                    <td>{{ r.time.strftime('%H:%M') }}</td>
-                    <td>{{ r.client.name }}</td>
-                    <td>{{ r.service.nombre }}</td>
-                    <td>
-                        {% if r.location == 'SPA' %}
-                            <span class="badge bg-info text-dark">En el Spa</span>
-                        {% else %}
-                            <span class="badge bg-secondary">A domicilio</span>
-                            <br>
-                            <small class="text-muted">{{ r.address }}</small>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if r.location == 'SPA' %}
-                            ${{ r.service.precio | round(0) }}
-                        {% else %}
-                            ${{ (r.service.precio + 20000) | round(0) }}
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if r.status.name == 'PENDIENTE' %}
-                            <span class="badge bg-warning text-dark">{{ r.status.name|capitalize }}</span>
-                        {% elif r.status.name == 'CONFIRMADO' %}
-                            <span class="badge bg-primary text-white">{{ r.status.name|capitalize }}</span>
-                        {% elif r.status.name == 'RECHAZADO' %}
-                            <span class="badge bg-danger">{{ r.status.name|capitalize }}</span>
-                        {% elif r.status.name == 'FINALIZADO' %}
-                            <span class="badge bg-success">{{ r.status.name|capitalize }}</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <div class="d-flex flex-wrap justify-content-center gap-1">
-                            <a href="{{ url_for('manicurist.cambiar_estado', id=r.id, estado='pendiente') }}" class="btn btn-sm btn-outline-secondary" title="Pendiente">💰</a>
-                            <a href="{{ url_for('manicurist.cambiar_estado', id=r.id, estado='confirmado') }}" class="btn btn-sm btn-outline-primary" title="Confirmado">✅</a>
-                            <a href="{{ url_for('manicurist.cambiar_estado', id=r.id, estado='rechazado') }}" class="btn btn-sm btn-outline-danger" title="Rechazado">❌</a>
-                            <a href="{{ url_for('manicurist.cambiar_estado', id=r.id, estado='finalizado') }}" class="btn btn-sm btn-outline-success" title="Finalizado">🏁</a>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
+    <div class="card-yq">
+      <div class="card-yq-head"><h2>Todas mis citas</h2><span class="text-2 small">{{ reservations|length }} en total</span></div>
+      {% if reservations %}
+      <div class="table-responsive">
+        <table class="table-yq">
+          <thead><tr><th>Fecha</th><th>Clienta</th><th>Servicio</th><th>Lugar</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead>
+          <tbody>
+            {% for r in reservations %}
+              <tr class="{% if r.status == ReservationStatus.RECHAZADO %}row-muted{% endif %}">
+                <td class="text-nowrap">{{ r.date.strftime('%d/%m/%Y') }}<span class="sub">{{ r.time.strftime('%H:%M') }} – {{ r.end_time.strftime('%H:%M') }}</span></td>
+                <td>{{ r.client.name }}<span class="sub">{{ r.cellphone or r.client.cellphone or '' }}</span></td>
+                <td>{{ r.service.nombre }}</td>
+                <td>{{ lugar(r) }}{% if r.es_domicilio %}<span class="sub">{{ r.address }}</span>{% endif %}</td>
+                <td>{{ estado(r.status) }}</td>
+                <td class="num">{{ r.total|currency }}</td>
+                <td>{{ acciones(r) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
         </table>
+      </div>
+      {% else %}
+        {{ vacio('calendar2-week', 'No tienes citas asignadas', 'Cuando una clienta reserve contigo, la verás aquí.') }}
+      {% endif %}
     </div>
-    {% else %}
-    <div class="alert alert-info text-center" role="alert">
-        No tienes reservas asignadas.
-    </div>
-    {% endif %}
+  </div>
 </div>
 
+<div class="modal fade" id="reservaModal" tabindex="-1" aria-labelledby="m-cliente" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div><h2 class="modal-title" id="m-cliente"></h2><div class="small text-2" id="m-hora"></div></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <dl class="detail-list">
+          <dt>Estado</dt><dd id="m-estado"></dd>
+          <dt>Servicio</dt><dd id="m-servicio"></dd>
+          <dt>Celular</dt><dd id="m-telefono"></dd>
+          <dt>Lugar</dt><dd id="m-lugar"></dd>
+          <dt>Total</dt><dd class="fw-medium" id="m-precio"></dd>
+        </dl>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button class="btn btn-danger-soft btn-sm" data-modal-estado="RECHAZADO">Rechazar</button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-ghost btn-sm" data-modal-estado="PENDIENTE">Pendiente</button>
+          <button class="btn btn-outline-primary btn-sm" data-modal-estado="CONFIRMADO">Confirmar</button>
+          <button class="btn btn-primary btn-sm" data-modal-estado="FINALIZADO">Finalizar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const ETIQUETAS = { PENDIENTE: 'Pendiente', CONFIRMADO: 'Confirmada', RECHAZADO: 'Rechazada', FINALIZADO: 'Finalizada' };
+  const urlEstado = '{{ url_for("manicurist.cambiar_estado_ajax") }}';
+  let seleccion = null;
+
+  function cambiarEstado(id, estado) {
+    postJSON(urlEstado, { id: Number(id), estado })
+      .then(() => location.reload())
+      .catch((err) => alert(err.message));
+  }
+  document.querySelectorAll('[data-estado]').forEach((b) =>
+    b.addEventListener('click', () => cambiarEstado(b.dataset.id, b.dataset.estado)));
+  document.querySelectorAll('[data-modal-estado]').forEach((b) =>
+    b.addEventListener('click', () => cambiarEstado(seleccion, b.dataset.modalEstado)));
+
+  const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+    locale: 'es',
+    initialView: window.innerWidth < 768 ? 'timeGridDay' : 'timeGridWeek',
+    headerToolbar: { left: 'prev,next today', center: 'title', right: 'timeGridDay,timeGridWeek,dayGridMonth' },
+    height: 'auto',
+    slotMinTime: '{{ (semana_spa()|selectattr("abierto")|map(attribute="apertura")|min).strftime("%H:%M:00") }}',
+    slotMaxTime: '{{ (semana_spa()|selectattr("abierto")|map(attribute="cierre")|max).strftime("%H:%M:00") }}',
+    // Días cerrados (FullCalendar: 0 = domingo).
+    hiddenDays: {{ semana_spa()|rejectattr("abierto")|map(attribute="dia")|map("int")|list|tojson }}.map((d) => (d + 1) % 7),
+    allDaySlot: false,
+    nowIndicator: true,
+    editable: true,               // arrastrar para reprogramar
+    eventDurationEditable: false, // la duración la define el servicio
+    events: '{{ url_for("manicurist.eventos") }}',
+
+    // Nodos de texto (no innerHTML) para no interpretar datos que escribe la clienta.
+    eventContent: function (arg) {
+      const e = arg.event.extendedProps;
+      const box = document.createElement('div');
+      box.className = 'ev';
+      const t = document.createElement('strong');
+      t.textContent = arg.event.title;
+      const s = document.createElement('div');
+      s.textContent = `${e.hora_inicio} · ${e.servicio}`;
+      box.append(t, s);
+      return { domNodes: [box] };
+    },
+
+    eventClick: function (info) {
+      const e = info.event.extendedProps;
+      const set = (id, v) => { document.getElementById(id).textContent = v; };
+      seleccion = info.event.id;
+      set('m-cliente', info.event.title);
+      set('m-hora', info.event.start.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }) + ` · ${e.hora_inicio} – ${e.hora_fin}`);
+      set('m-estado', ETIQUETAS[e.estado] || e.estado);
+      set('m-servicio', e.servicio);
+      set('m-telefono', e.telefono || '—');
+      set('m-lugar', e.direccion ? `${e.lugar}: ${e.direccion}` : e.lugar);
+      set('m-precio', '$' + Number(e.precio).toLocaleString('es-CO'));
+      document.querySelectorAll('[data-modal-estado]').forEach((b) => { b.hidden = b.dataset.modalEstado === e.estado; });
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('reservaModal')).show();
+    },
+
+    eventDrop: function (info) {
+      if (!confirm('¿Reprogramar esta cita?')) { info.revert(); return; }
+      postJSON(`{{ url_for('manicurist.agenda') }}`.replace(/agenda$/, 'reprogramar/') + info.event.id, { start: info.event.startStr })
+        .then(() => location.reload())
+        .catch((err) => { alert(err.message); info.revert(); });
+    }
+  });
+  calendar.render();
+})();
+</script>
 {% endblock %}

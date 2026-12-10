@@ -1,0 +1,64 @@
+{% macro estado(status) -%}
+    <span class="pill pill-{{ status.value }}">{{ status.value|capitalize }}</span>
+{%- endmacro %}
+
+{% macro csrf() -%}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro page_head(eyebrow, titulo, subtitulo=None) -%}
+    <div class="page-head">
+        <div>
+            <div class="eyebrow">{{ eyebrow }}</div>
+            <h1>{{ titulo }}</h1>
+            {% if subtitulo %}<p>{{ subtitulo }}</p>{% endif %}
+        </div>
+        {% if caller %}<div class="d-flex flex-wrap gap-2">{{ caller() }}</div>{% endif %}
+    </div>
+{%- endmacro %}
+
+{% macro vacio(icono, titulo, texto=None) -%}
+    <div class="empty">
+        <div class="icon"><i class="bi bi-{{ icono }}"></i></div>
+        <h3>{{ titulo }}</h3>
+        {% if texto %}<p class="mb-0">{{ texto }}</p>{% endif %}
+        {% if caller %}<div class="mt-3">{{ caller() }}</div>{% endif %}
+    </div>
+{%- endmacro %}
+
+{% macro lugar(r) -%}
+    {% if r.es_domicilio %}<span class="pill pill-gold no-dot"><i class="bi bi-house-heart"></i>A domicilio</span>
+    {% else %}<span class="pill pill-neutral no-dot"><i class="bi bi-gem"></i>En el spa</span>{% endif %}
+{%- endmacro %}
+
+{# Galería de trabajos con vista ampliada (modal #foto-modal, ver galeria_modal). #}
+{% macro galeria_fotos(fotos) %}
+<div class="gallery">
+  {% for archivo, titulo, alt in fotos %}
+    <figure>
+      <button type="button" class="arch foto-btn" data-bs-toggle="modal" data-bs-target="#foto-modal"
+              data-src="{{ url_for('static', filename='img/trabajo-' ~ archivo ~ '.jpg') }}" data-titulo="{{ titulo }}" data-alt="{{ alt }}"
+              aria-label="Ampliar: {{ titulo }}">
+        <img src="{{ url_for('static', filename='img/trabajo-' ~ archivo ~ '.jpg') }}" alt="{{ alt }}" loading="lazy">
+      </button>
+      <figcaption>{{ titulo }}</figcaption>
+    </figure>
+  {% endfor %}
+</div>
+<div class="modal fade foto-modal" id="foto-modal" tabindex="-1" aria-labelledby="foto-modal-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      <img src="" alt="" id="foto-modal-img">
+      <div class="modal-body text-center"><h2 class="h5 m-0" id="foto-modal-titulo"></h2></div>
+    </div>
+  </div>
+</div>
+<script>
+document.getElementById('foto-modal').addEventListener('show.bs.modal', (ev) => {
+  const b = ev.relatedTarget, img = document.getElementById('foto-modal-img');
+  img.src = b.dataset.src; img.alt = b.dataset.alt;
+  document.getElementById('foto-modal-titulo').textContent = b.dataset.titulo;
+});
+</script>
+{% endmacro %}

@@ -1,0 +1,8 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Tu cuenta está lista. Reserva tu cita en minutos.{% endblock %}
+{% block titulo %}Hola, {{ user.name.split()[0] }}{% endblock %}
+{% block cuerpo %}
+<p>Te damos la bienvenida a <strong>Yury Quevedo Nails</strong>. Tu cuenta ya está lista.</p>
+<p>Desde ahora puedes elegir tu servicio, el día y la hora que prefieras, y seguir el estado de tus citas desde la plataforma. Te avisaremos por este medio cada vez que confirmemos o cambiemos una cita.</p>
+{% endblock %}
+{% block boton %}Reservar mi cita{% endblock %}

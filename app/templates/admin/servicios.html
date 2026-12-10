@@ -1,37 +1,53 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, vacio, csrf %}
 
 {% block title %}Servicios{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<div class="page">
+  <div class="container">
+    {% call page_head('Administración', 'Servicios', 'La carta que ven tus clientas al reservar.') %}
+      <a href="{{ url_for('admin.nuevo_servicio') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i>Nuevo servicio</a>
+    {% endcall %}
 
-<div class="container mt-5">
-    <h2 class="text-center mb-4" style="color:#d147a3;">💅 Servicios</h2>
-
-    <div class="text-end mb-4">
-        <a href="{{ url_for('admin.nuevo_servicio') }}" class="btn btn-primary btn-sm btn-add">
-            ➕ Nuevo Servicio
-        </a>
-    </div>
-
-    <div class="row g-4">
-        {% for s in servicios %}
-        <div class="col-md-4 col-sm-6">
-            <div class="card shadow-lg rounded-4 p-3 service-card">
-                <h5 class="card-title">{{ s.nombre }}</h5>
-                <p class="card-text">💰 ${{ s.precio }}</p>
-                <p class="card-text">⏱ {{ s.duracion }} Minutos</p>
-                <div class="d-flex justify-content-between">
-                    <a href="{{ url_for('admin.editar_servicio', id=s.id) }}" class="btn btn-outline-primary btn-sm">✏️ Editar</a>
-                    <a href="{{ url_for('admin.eliminar_servicio', id=s.id) }}" class="btn btn-outline-danger btn-sm">🗑️ Eliminar</a>
-                </div>
+    {% if servicios %}
+    <div class="row g-3">
+      {% for s in servicios %}
+        <div class="col-sm-6 col-lg-4">
+          <div class="card-yq service-tile {% if not s.activo %}is-inactive{% endif %}">
+            {% if s.tiene_imagen %}<img class="service-tile-img" src="{{ s.imagen_url }}" alt="Muestra de {{ s.nombre }}" loading="lazy">
+            {% else %}<a class="service-tile-img sin-foto" href="{{ url_for('admin.editar_servicio', id=s.id) }}"><i class="bi bi-image"></i>Agregar foto</a>{% endif %}
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <h3>{{ s.nombre }}</h3>
+              {% if not s.activo %}<span class="pill pill-neutral no-dot">Inactivo</span>{% endif %}
             </div>
+            <div class="meta">
+              <span><i class="bi bi-tag"></i>{{ s.precio|currency }}</span>
+              <span><i class="bi bi-clock"></i>{{ s.duracion }} min</span>
+            </div>
+            <div class="actions">
+              <a href="{{ url_for('admin.editar_servicio', id=s.id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i>Editar</a>
+              {% if s.activo %}
+                <form method="POST" action="{{ url_for('admin.eliminar_servicio', id=s.id) }}" onsubmit="return confirm('¿Eliminar este servicio? Si tiene reservas, solo se desactivará.');">
+                  {{ csrf() }}<button type="submit" class="btn btn-danger-soft btn-sm"><i class="bi bi-trash3"></i>Eliminar</button>
+                </form>
+              {% else %}
+                <form method="POST" action="{{ url_for('admin.activar_servicio', id=s.id) }}">
+                  {{ csrf() }}<button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-counterclockwise"></i>Activar</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
         </div>
-        {% endfor %}
+      {% endfor %}
     </div>
-
-    {% if servicios|length == 0 %}
-    <p class="text-center mt-3">No hay servicios registrados.</p>
+    {% else %}
+      <div class="card-yq">
+        {% call vacio('stars', 'Aún no hay servicios', 'Crea el primero para que las clientas puedan reservar.') %}
+          <a href="{{ url_for('admin.nuevo_servicio') }}" class="btn btn-primary">Crear servicio</a>
+        {% endcall %}
+      </div>
     {% endif %}
+  </div>
 </div>
 {% endblock %}

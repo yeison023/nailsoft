@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block titulo %}Tu contraseña fue actualizada{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ user.name.split()[0] }}. Te confirmamos que la contraseña de tu cuenta <strong>{{ user.email }}</strong> acaba de cambiar.</p>
+{% endblock %}
+{% block nota %}Si no fuiste tú, restablécela de inmediato con el botón de arriba y escríbenos por WhatsApp.{% endblock %}
+{% block boton %}No fui yo: restablecer{% endblock %}

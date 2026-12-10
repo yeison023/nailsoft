@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_head %}
+
+{% block title %}Mi calendario{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.11/locales/es.global.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="container">
+    {% call page_head('Tu cuenta', 'Mi calendario', 'Tus citas organizadas por mes.') %}
+      <a href="{{ url_for('client.mis_reservas') }}" class="btn btn-outline-primary"><i class="bi bi-list-ul"></i>Ver lista</a>
+    {% endcall %}
+    <div class="card-yq card-yq-body"><div id="calendar"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  new FullCalendar.Calendar(document.getElementById('calendar'), {
+    locale: 'es',
+    initialView: 'dayGridMonth',
+    height: 'auto',
+    headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+    eventColor: '#94606b',
+    events: '{{ url_for("client.eventos_cliente") }}'
+  }).render();
+});
+</script>
+{% endblock %}

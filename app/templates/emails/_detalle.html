@@ -1,0 +1,21 @@
+{# Tabla con los datos de una cita. Requiere `r` (Reservation). #}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px;background:#ffffff;border:1px solid #f0e2de;border-radius:14px;font-size:14.5px;">
+  {% set filas = [('Servicio', r.service.nombre),
+                  ('Fecha', r.date|fecha_larga),
+                  ('Hora', (r.time|hora) ~ ' – ' ~ (r.end_time|hora)),
+                  ('Manicurista', r.manicurista.name),
+                  ('Lugar', ('A domicilio: ' ~ r.address) if r.es_domicilio else 'En el spa')] %}
+  {% if mostrar_cliente is defined and mostrar_cliente %}
+    {% set filas = [('Clienta', r.client.name), ('Teléfono', r.cellphone or r.client.cellphone or '—')] + filas %}
+  {% endif %}
+  {% for etiqueta, valor in filas %}
+  <tr>
+    <td style="padding:10px 16px;color:#8a7679;width:38%;{% if not loop.first %}border-top:1px solid #f5ebe8;{% endif %}">{{ etiqueta }}</td>
+    <td style="padding:10px 16px;color:#3f2e31;{% if not loop.first %}border-top:1px solid #f5ebe8;{% endif %}">{{ valor }}</td>
+  </tr>
+  {% endfor %}
+  <tr>
+    <td style="padding:12px 16px;border-top:1px solid #f0e2de;color:#8a7679;">Total</td>
+    <td style="padding:12px 16px;border-top:1px solid #f0e2de;font-family:Georgia,serif;font-size:18px;color:#3f2e31;font-variant-numeric:lining-nums;">{{ r.total|currency }}{% if r.recargo_domicilio %} <span style="font-family:Arial,sans-serif;font-size:12px;color:#8a7679;">(incluye {{ r.recargo_domicilio|currency }} de domicilio)</span>{% endif %}</td>
+  </tr>
+</table>

@@ -1,0 +1,6 @@
+{% extends "emails/base.html" %}
+{% block titulo %}Cita cancelada{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ d.manicurista.split()[0] }}. Se canceló la cita de <strong>{{ d.cliente }}</strong> ({{ d.servicio }}) del {{ d.fecha|fecha_larga }} a las {{ d.hora|hora }}. Ese espacio queda libre en tu agenda.</p>
+{% endblock %}
+{% block boton %}Ver mi agenda{% endblock %}

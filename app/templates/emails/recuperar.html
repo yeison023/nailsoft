@@ -1,0 +1,9 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Enlace para elegir una nueva contraseña.{% endblock %}
+{% block titulo %}Restablece tu contraseña{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ user.name.split()[0] }}. Recibimos una solicitud para cambiar la contraseña de tu cuenta <strong>{{ user.email }}</strong>.</p>
+<p>Usa el siguiente botón para elegir una nueva.</p>
+{% endblock %}
+{% block boton %}Elegir nueva contraseña{% endblock %}
+{% block nota %}El enlace vence en 1 hora y solo se puede usar una vez. Si no lo pediste tú, ignora este correo: tu contraseña actual sigue funcionando.{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_head, csrf %}
+
+{% block title %}Reglas del spa{% endblock %}
+
+{% macro marcado(nombre, actual) -%}
+  {%- if form is not none %}{{ 'checked' if form.get(nombre) == 'on' }}{% else %}{{ 'checked' if actual }}{% endif -%}
+{%- endmacro %}
+{% macro valor(nombre, actual) -%}
+  {%- if form is not none %}{{ form.get(nombre, '') }}{% else %}{{ actual }}{% endif -%}
+{%- endmacro %}
+
+{% block content %}
+<div class="page">
+  <div class="container">
+    {{ page_head('Administración', 'Reglas del spa', 'Horario de atención y condiciones de reserva. Los cambios aplican a las citas nuevas.') }}
+
+    <form method="POST">
+      {{ csrf() }}
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="card-yq h-100">
+            <div class="card-yq-head"><h2>Horario de atención</h2></div>
+            <div class="card-yq-body">
+              <table class="table-yq horario mb-0">
+                <thead><tr><th>Día</th><th>Abierto</th><th>Apertura</th><th>Cierre</th></tr></thead>
+                <tbody>
+                {% for h in semana %}
+                  <tr>
+                    <td class="fw-medium">{{ h.nombre }}</td>
+                    <td>
+                      <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="abierto_{{ h.dia }}" name="abierto_{{ h.dia }}"
+                               data-dia="{{ h.dia }}" aria-label="{{ h.nombre }} abierto" {{ marcado('abierto_' ~ h.dia, h.abierto) }}>
+                      </div>
+                    </td>
+                    <td><input type="time" class="form-control form-control-sm" name="apertura_{{ h.dia }}" aria-label="Apertura {{ h.nombre }}"
+                               value="{{ valor('apertura_' ~ h.dia, h.apertura.strftime('%H:%M')) }}" step="900"></td>
+                    <td><input type="time" class="form-control form-control-sm" name="cierre_{{ h.dia }}" aria-label="Cierre {{ h.nombre }}"
+                               value="{{ valor('cierre_' ~ h.dia, h.cierre.strftime('%H:%M')) }}" step="900"></td>
+                  </tr>
+                {% endfor %}
+                </tbody>
+              </table>
+              <p class="form-text mt-3 mb-0">Este horario se muestra en la página de inicio y en el pie de página, y limita las horas que las clientas pueden reservar. Cada servicio debe terminar antes del cierre.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="card-yq mb-4">
+            <div class="card-yq-head"><h2>Servicio a domicilio</h2></div>
+            <div class="card-yq-body">
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="permite_domicilio" name="permite_domicilio" {{ marcado('permite_domicilio', reglas.permite_domicilio) }}>
+                <label class="form-check-label" for="permite_domicilio">Las clientas pueden reservar a domicilio</label>
+              </div>
+              <label for="recargo_domicilio" class="form-label">Recargo a domicilio</label>
+              <div class="input-group"><span class="input-group-text">$</span>
+                <input type="number" class="form-control" id="recargo_domicilio" name="recargo_domicilio" min="0" step="500" required
+                       value="{{ valor('recargo_domicilio', reglas.recargo_domicilio) }}"></div>
+              <div class="form-text">Se suma al precio del servicio. Las reservas existentes conservan el recargo con que se hicieron.</div>
+            </div>
+          </div>
+
+          <div class="card-yq">
+            <div class="card-yq-head"><h2>Reservas en línea</h2></div>
+            <div class="card-yq-body">
+              <label for="antelacion_minima_horas" class="form-label">Antelación mínima</label>
+              <div class="input-group"><input type="number" class="form-control" id="antelacion_minima_horas" name="antelacion_minima_horas"
+                       min="0" max="168" required value="{{ valor('antelacion_minima_horas', reglas.antelacion_minima_horas) }}">
+                <span class="input-group-text">horas</span></div>
+              <div class="form-text mb-3">Con cuánto tiempo de anticipación debe reservar una clienta. 0 = hasta la hora misma.</div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="confirmacion_automatica" name="confirmacion_automatica" {{ marcado('confirmacion_automatica', reglas.confirmacion_automatica) }}>
+                <label class="form-check-label" for="confirmacion_automatica">Confirmar las citas automáticamente</label>
+              </div>
+              <div class="form-text">Si está apagado, las citas nuevas quedan pendientes hasta que la manicurista las confirme.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end mt-4">
+        <button type="submit" class="btn btn-primary btn-lg">Guardar reglas</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Las horas de un día cerrado no se editan.
+  document.querySelectorAll('input[data-dia]').forEach((sw) => {
+    const fila = sw.closest('tr');
+    const sync = () => fila.querySelectorAll('input[type=time]').forEach((i) => { i.disabled = !sw.checked; });
+    sw.addEventListener('change', sync); sync();
+  });
+</script>
+{% endblock %}

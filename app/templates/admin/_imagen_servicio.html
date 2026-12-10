@@ -1,0 +1,72 @@
+{# Foto de muestra del servicio. Variables: servicio (opcional), galeria. #}
+{% set actual = servicio.imagen_url if servicio is defined and servicio else None %}
+<div class="mt-4 pt-3 border-top">
+  <label class="form-label mb-1">Foto de muestra</label>
+  <p class="form-text mt-0 mb-3">Se muestra en la carta de servicios y al reservar. Sube una foto o elige una de tus trabajos.</p>
+  <div class="d-flex gap-3 align-items-start flex-wrap">
+    <div class="svc-preview" id="svc-preview">
+      <img src="{{ actual or '' }}" alt="" id="svc-preview-img" {% if not actual %}hidden{% endif %}>
+      <span id="svc-preview-vacio" {% if actual %}hidden{% endif %}><i class="bi bi-image"></i>Sin foto</span>
+    </div>
+    <div class="flex-grow-1" style="min-width:220px">
+      <input type="file" class="form-control" id="imagen" name="imagen" accept="image/jpeg,image/png,image/webp">
+      <div class="form-text" id="imagen-ayuda">JPG, PNG o WebP. Las fotos grandes se reducen automáticamente.</div>
+      {% if actual %}
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" id="quitar_imagen" name="quitar_imagen">
+          <label class="form-check-label" for="quitar_imagen">Quitar la foto actual</label>
+        </div>
+      {% endif %}
+      <button class="btn btn-ghost btn-sm mt-2 px-0" type="button" data-bs-toggle="collapse" data-bs-target="#galeria-svc" aria-expanded="false" aria-controls="galeria-svc">
+        <i class="bi bi-images"></i>Elegir de la galería de trabajos
+      </button>
+    </div>
+  </div>
+  <div class="collapse" id="galeria-svc">
+    <div class="galeria-picker mt-3">
+      {% for archivo, titulo, alt in galeria %}
+        <label class="pick" title="{{ titulo }}">
+          <input type="radio" name="foto_galeria" value="{{ archivo }}" data-src="{{ url_for('static', filename='img/trabajo-' ~ archivo ~ '.jpg') }}">
+          <img src="{{ url_for('static', filename='img/trabajo-' ~ archivo ~ '.jpg') }}" alt="{{ alt }}" loading="lazy">
+        </label>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const input = document.getElementById('imagen');
+  const img = document.getElementById('svc-preview-img');
+  const vacio = document.getElementById('svc-preview-vacio');
+  const ayuda = document.getElementById('imagen-ayuda');
+  const mostrar = (src) => { img.src = src; img.hidden = !src; vacio.hidden = !!src; };
+
+  // Reduce la foto en el navegador (máx. 900 px, JPEG) antes de subirla.
+  input.addEventListener('change', async () => {
+    const f = input.files[0];
+    if (!f) return;
+    document.querySelectorAll('input[name=foto_galeria]').forEach((r) => { r.checked = false; });
+    try {
+      const bmp = await createImageBitmap(f);
+      const escala = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
+      const dt = new DataTransfer();
+      dt.items.add(new File([blob], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }));
+      input.files = dt.files;
+      ayuda.textContent = `Lista para guardar (${Math.round(blob.size / 1024)} KB).`;
+    } catch (e) {
+      ayuda.textContent = 'No se pudo reducir la foto; se subirá tal cual (máx. 1,5 MB).';
+    }
+    mostrar(URL.createObjectURL(input.files[0]));
+  });
+
+  document.querySelectorAll('input[name=foto_galeria]').forEach((r) => r.addEventListener('change', () => {
+    input.value = '';
+    ayuda.textContent = 'Foto de la galería seleccionada.';
+    mostrar(r.dataset.src);
+  }));
+})();
+</script>

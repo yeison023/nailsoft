@@ -1,15 +1,24 @@
 # Python
 __pycache__/
 *.pyc
+.pytest_cache/
 
-# Entorno virtual
+# Entornos virtuales
 venv/
-.env
+.venv/
 
-# Flask
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Flask / SQLite local
 instance/
 *.sqlite3
 *.db
+
+# Vercel
+.vercel/
 
 # Otros
 .DS_Store

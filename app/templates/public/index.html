@@ -1,92 +1,120 @@
 {% extends "base.html" %}
 
+{% block title %}Manicura y nail art{% endblock %}
+
 {% block content %}
+{% set reservar_url = url_for('client.reserve') if current_user.is_authenticated and current_user.role == RoleEnum.CLIENTE
+                      else url_for('auth.register') if not current_user.is_authenticated else url_for('public.index') + '#servicios' %}
 
-<!-- Navbar -->
-<nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm sticky-top">
+<section class="hero" id="inicio">
   <div class="container">
-    <a class="navbar-brand" href="#">💅 NailSoft</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav ms-auto">
-        <li class="nav-item"><a class="nav-link" href="#inicio">Inicio</a></li>
-        <li class="nav-item"><a class="nav-link" href="#nosotros">Nosotros</a></li>
-        <li class="nav-item"><a class="nav-link" href="#servicios">Servicios</a></li>
-        <li class="nav-item"><a class="nav-link" href="#reservas">Reservas</a></li>
-      </ul>
-      <div class="ms-3">
-        {% if current_user.is_authenticated %}
-          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-primary btn-sm">Cerrar sesión</a>
-        {% else %}
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm">Iniciar sesión</a></li>
-          <li class="nav-item"><a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary btn-sm">Registro</a></li>
-        </ul>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-</nav>
-
-<!-- Sección Inicio -->
-<section id="inicio" class="py-5 text-center" style="background: linear-gradient(135deg, #ffe4e1, #fff0f5);">
-  <div class="container">
-    <h1 class="display-4">Bienvenidos a NailSoft</h1>
-    <p class="lead mt-3">Tu spa de uñas favorito. Relájate y disfruta de un servicio de calidad.</p>
-    <a href="#reservas" class="btn btn-lg btn-primary mt-3" style="background-color:#d147a3; border:none;">Reservar Ahora</a>
-  </div>
-</section>
-
-<!-- Sección Nosotros -->
-<section id="nosotros" class="py-5">
-  <div class="container">
-    <h2 class="text-center mb-4" style="color:#d147a3;">Nosotros</h2>
-    <p class="text-center mx-auto" style="max-width: 700px;">
-      En NailSoft nos apasiona el cuidado y la belleza de tus uñas. Contamos con profesionales certificadas y un ambiente relajante para que tu experiencia sea única.
-    </p>
-  </div>
-</section>
-
-<!-- Sección Servicios -->
-<section id="servicios" class="py-5" style="background: #fff0f5;">
-  <div class="container">
-    <h2 class="text-center mb-4" style="color:#d147a3;">Servicios</h2>
-    <div class="row g-4">
-      <div class="col-md-4">
-        <div class="card shadow-sm rounded-4 p-3 h-100 service-card">
-          <h5 class="card-title">Manicura Clásica</h5>
-          <p class="card-text">Limpieza, limado y esmalte con acabado profesional.</p>
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="script mb-2">Bienvenida</div>
+        <h1 class="mb-4">El arte de unas manos <em>impecables</em></h1>
+        <p class="lead mb-4">Manicura, uñas en gel y diseños hechos a mano con detalle y cuidado. Reserva en línea el día y la hora que prefieras{% if reglas_spa().permite_domicilio %}, en el spa o en la comodidad de tu casa{% endif %}.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ reservar_url }}" class="btn btn-primary btn-lg">Reservar mi cita</a>
+          <a href="#servicios" class="btn btn-outline-primary btn-lg">Ver servicios</a>
+        </div>
+        <div class="hero-meta">
+          {% for linea in horario_spa() %}<span><i class="bi bi-clock"></i>{{ linea }}</span>{% endfor %}
+          {% if reglas_spa().permite_domicilio %}<span><i class="bi bi-house-heart"></i>Servicio a domicilio</span>{% endif %}
         </div>
       </div>
-      <div class="col-md-4">
-        <div class="card shadow-sm rounded-4 p-3 h-100 service-card">
-          <h5 class="card-title">Manicura Spa</h5>
-          <p class="card-text">Tratamiento hidratante y relajante con masaje incluido.</p>
-        </div>
-      </div>
-      <div class="col-md-4">
-        <div class="card shadow-sm rounded-4 p-3 h-100 service-card">
-          <h5 class="card-title">Decoración de Uñas</h5>
-          <p class="card-text">Diseños personalizados y tendencia para tus uñas.</p>
+      <div class="col-lg-6 d-none d-md-block">
+        <div class="hero-frames">
+          <div class="arch arch-1"><img src="{{ url_for('static', filename='img/trabajo-frances-cristales.jpg') }}" alt="Uñas almendradas rosa con francesa blanca y cristales"></div>
+          <div class="arch arch-2"><img src="{{ url_for('static', filename='img/trabajo-corazones.jpg') }}" alt="Uñas nude con corazones blancos y foil dorado"></div>
+          <div class="badge-seal"><img src="{{ url_for('static', filename='img/logo-circulo.png') }}" alt=""></div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Sección Reservas -->
-<section id="reservas" class="py-5">
-  <div class="container text-center">
-    <h2 class="mb-4" style="color:#d147a3;">Reserva tu cita</h2>
-    <p class="mb-3">Elige tu fecha y hora, y nuestras expertas te atenderán con mucho cuidado.</p>
-    {% if current_user.is_authenticated and current_user.role.name == 'CLIENTE' %}
-      <a href="{{ url_for('client.reserve') }}" class="btn btn-lg btn-primary" style="background-color:#d147a3; border:none;">Reservar Ahora</a>
-    {% else %}
-      <a href="{{ url_for('auth.login') }}" class="btn btn-lg btn-primary" style="background-color:#d147a3; border:none;">Iniciar sesión para reservar</a>
-    {% endif %}
+<section class="section" id="nosotros">
+  <div class="container">
+    <div class="section-head">
+      <div class="ornament"><i class="bi bi-suit-heart-fill"></i></div>
+      <h2>Un momento solo para ti</h2>
+      <p>En Yury Quevedo Nails cada servicio es un ritual: escuchamos lo que quieres, cuidamos la salud de tus uñas y cuidamos cada detalle del diseño.</p>
+    </div>
+    <div class="row g-5">
+      <div class="col-md-4 value">
+        <div class="value-icon"><i class="bi bi-gem"></i></div>
+        <h3>Diseños a tu medida</h3>
+        <p>Desde una francesa clásica hasta nail art con foil y relieves dorados, pensados para ti.</p>
+      </div>
+      <div class="col-md-4 value">
+        <div class="value-icon"><i class="bi bi-shield-check"></i></div>
+        <h3>Higiene y cuidado</h3>
+        <p>Herramientas esterilizadas y productos de calidad que respetan tu uña natural.</p>
+      </div>
+      <div class="col-md-4 value">
+        <div class="value-icon"><i class="bi bi-calendar2-heart"></i></div>
+        <h3>Tu horario, tu lugar</h3>
+        <p>Agenda en línea en minutos{% if reglas_spa().permite_domicilio %} y elige si vienes al spa o te atendemos a domicilio{% else %} el día y la hora que mejor te queden{% endif %}.</p>
+      </div>
+    </div>
   </div>
 </section>
 
+<section class="section section-blush" id="servicios">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow">Carta de servicios</div>
+      <h2>Servicios y precios</h2>
+      <p>Precios en pesos colombianos.{% if reglas_spa().permite_domicilio %} El servicio a domicilio tiene un recargo de {{ reglas_spa().recargo_domicilio|currency }}.{% endif %}</p>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="menu-card">
+          {% for s in servicios %}
+            <div class="menu-item">
+              {% if s.tiene_imagen %}<img class="svc-thumb svc-thumb-lg" src="{{ s.imagen_url }}" alt="Muestra de {{ s.nombre }}" loading="lazy">{% endif %}
+              <div>
+                <div class="name">{{ s.nombre }}</div>
+                <div class="dur"><i class="bi bi-clock me-1"></i>{{ s.duracion }} min</div>
+              </div>
+              <span class="dots" aria-hidden="true"></span>
+              <div class="price tabular">{{ s.precio|currency }}</div>
+            </div>
+          {% else %}
+            <p class="text-center text-2 my-4">Muy pronto publicaremos nuestra carta de servicios.</p>
+          {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+          <a href="{{ reservar_url }}" class="btn btn-primary btn-lg">Reservar un servicio</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="trabajos">
+  <div class="container">
+    <div class="section-head">
+      <div class="script" style="font-size:2.2rem">Nuestros trabajos</div>
+      <h2>Hechos a mano, con amor</h2>
+      <p>Algunos de los diseños que han salido de nuestro spa.</p>
+    </div>
+    {% from "macros.html" import galeria_fotos %}
+    {{ galeria_fotos(galeria) }}
+    <div class="text-center mt-5">
+      <a href="{{ url_for('public.trabajos') }}" class="btn btn-outline-primary btn-lg">Ver los {{ total_fotos }} trabajos</a>
+    </div>
+  </div>
+</section>
+
+<section class="pb-2">
+  <div class="container">
+    <div class="cta-band">
+      <img src="{{ url_for('static', filename='img/logo-yq.png') }}" alt="" style="height:70px" class="mb-3">
+      <h2 class="mb-3">¿Lista para consentirte?</h2>
+      <p class="text-2 mb-4">Elige tu servicio, la fecha y la hora.{% if not reglas_spa().confirmacion_automatica %} Recibirás la confirmación en tu cuenta.{% endif %}</p>
+      <a href="{{ reservar_url }}" class="btn btn-primary btn-lg">Reservar mi cita</a>
+    </div>
+  </div>
+</section>
 {% endblock %}

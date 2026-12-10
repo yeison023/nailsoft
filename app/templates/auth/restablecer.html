@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+
+{% block title %}{{ 'Crea tu contraseña' if tipo == 'invitacion' else 'Nueva contraseña' }}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <div class="auth-visual">
+    <img src="{{ url_for('static', filename='img/trabajo-corazones.jpg') }}" alt="Uñas nude con corazones blancos y foil dorado">
+  </div>
+  <div class="auth-form">
+    <div class="inner">
+      <div class="eyebrow mb-2">{{ user.email }}</div>
+      <h1 class="mb-2">{{ 'Crea tu contraseña' if tipo == 'invitacion' else 'Elige una nueva contraseña' }}</h1>
+      <p class="text-2 mb-4">{% if tipo == 'invitacion' %}Hola, {{ user.name.split()[0] }}. Elige la contraseña con la que vas a ingresar.{% else %}Usa al menos 8 caracteres.{% endif %}</p>
+      <form method="POST">
+        {{ csrf() }}
+        <div class="mb-3">
+          <label for="password" class="form-label">Contraseña</label>
+          <div class="input-icon"><i class="bi bi-lock"></i>
+            <input type="password" class="form-control" name="password" id="password" required minlength="8" autocomplete="new-password"></div>
+          <div class="form-text">Mínimo 8 caracteres.</div>
+        </div>
+        <div class="mb-4">
+          <label for="confirm_password" class="form-label">Repite la contraseña</label>
+          <div class="input-icon"><i class="bi bi-lock"></i>
+            <input type="password" class="form-control" name="confirm_password" id="confirm_password" required minlength="8" autocomplete="new-password"></div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 btn-lg">Guardar contraseña</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

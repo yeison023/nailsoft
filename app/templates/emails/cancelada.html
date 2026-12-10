@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block titulo %}Tu cita fue cancelada{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ d.cliente.split()[0] }}. Te contamos que cancelamos tu cita de <strong>{{ d.servicio }}</strong> del {{ d.fecha|fecha_larga }} a las {{ d.hora|hora }}.</p>
+<p>Si quieres, puedes reservar otro horario o escribirnos por WhatsApp.</p>
+{% endblock %}
+{% block boton %}Reservar otro horario{% endblock %}

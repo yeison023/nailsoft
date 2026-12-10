@@ -1,39 +1,66 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, estado, csrf %}
 
-{% block title %}Editar Reserva{% endblock %}
+{% block title %}Editar reserva{% endblock %}
 
 {% block content %}
-<h2>✏️ Editar Reserva</h2>
-
-<form method="POST">
-  <label>Fecha</label><br>
-  <input type="date" name="date" value="{{ reserva.date }}" required><br><br>
-
-  <label>Hora inicio</label><br>
-  <input type="time" name="start_time" value="{{ reserva.start_time }}" required><br><br>
-
-  <label>Hora fin</label><br>
-  <input type="time" name="end_time" value="{{ reserva.end_time }}" required><br><br>
-
-  <label>Manicurista</label><br>
-  <select name="manicurist" required>
-    {% for m in manicurists %}
-      <option value="{{ m.id }}" {% if m.id == reserva.manicurista_id %}selected{% endif %}>
-        {{ m.name }}
-      </option>
-    {% endfor %}
-  </select><br><br>
-
-  <label>Servicio</label><br>
-  <select name="service" required>
-    {% for s in services %}
-      <option value="{{ s.id }}" {% if s.id == reserva.service_id %}selected{% endif %}>
-        {{ s.nombre }}
-      </option>
-    {% endfor %}
-  </select><br><br>
-
-  <button type="submit">💾 Guardar cambios</button>
-  <a href="{{ url_for('admin.reservas') }}">Cancelar</a>
-</form>
+<div class="page">
+  <div class="container">
+    {% call page_head('Reservas', 'Editar reserva', reserva.client.name ~ ' · ' ~ reserva.date.strftime('%d/%m/%Y')) %}{{ estado(reserva.status) }}{% endcall %}
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <form method="POST" class="card-yq">
+          {{ csrf() }}
+          <div class="card-yq-body p-4">
+            <div class="row g-3">
+              <div class="col-sm-6"><label for="date" class="form-label">Fecha</label>
+                <input type="date" class="form-control" id="date" name="date" value="{{ reserva.date.isoformat() }}" required></div>
+              <div class="col-sm-6"><label for="start_time" class="form-label">Hora de inicio</label>
+                <input type="time" class="form-control" id="start_time" name="start_time" value="{{ reserva.time.strftime('%H:%M') }}" required>
+                <div class="form-text">La hora de fin se calcula con la duración del servicio (actual: {{ reserva.end_time.strftime('%H:%M') }}).</div></div>
+              <div class="col-sm-6"><label for="service" class="form-label">Servicio</label>
+                <select class="form-select" id="service" name="service" required>
+                  {% for s in services %}<option value="{{ s.id }}" {% if s.id == reserva.service_id %}selected{% endif %}>{{ s.nombre }} · {{ s.duracion }} min · {{ s.precio|currency }}</option>{% endfor %}
+                </select></div>
+              <div class="col-sm-6"><label for="manicurist" class="form-label">Manicurista</label>
+                <select class="form-select" id="manicurist" name="manicurist" required>
+                  {% for m in manicurists %}<option value="{{ m.id }}" {% if m.id == reserva.manicurista_id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+                </select></div>
+              <div class="col-sm-4"><label for="location" class="form-label">Lugar</label>
+                <select class="form-select" id="location" name="location">
+                  <option value="SPA" {% if not reserva.es_domicilio %}selected{% endif %}>En el spa</option>
+                  <option value="DOMICILIO" {% if reserva.es_domicilio %}selected{% endif %}>A domicilio</option>
+                </select></div>
+              <div class="col-sm-8"><label for="address" class="form-label">Dirección <span class="text-2 fw-normal">(solo a domicilio)</span></label>
+                <input type="text" class="form-control" id="address" name="address" value="{{ reserva.address or '' }}"></div>
+              <div class="col-sm-6"><label for="status" class="form-label">Estado</label>
+                <select class="form-select" id="status" name="status">
+                  {% for st in ReservationStatus %}<option value="{{ st.name }}" {% if st == reserva.status %}selected{% endif %}>{{ st.value|capitalize }}</option>{% endfor %}
+                </select></div>
+            </div>
+          </div>
+          <div class="card-yq-foot d-flex justify-content-end gap-2">
+            <a href="{{ url_for('admin.reservas') }}" class="btn btn-outline-primary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+          </div>
+        </form>
+      </div>
+      <div class="col-lg-4">
+        <div class="card-yq">
+          <div class="card-yq-head"><h2>Clienta</h2></div>
+          <div class="card-yq-body">
+            <div class="d-flex align-items-center gap-2 mb-3"><span class="avatar">{{ reserva.client.name[:1]|upper }}</span>
+              <div><div class="fw-medium">{{ reserva.client.name }}</div><div class="small text-2">{{ reserva.client.email }}</div></div></div>
+            <dl class="detail-list">
+              <dt>Celular</dt><dd>{{ reserva.cellphone or reserva.client.cellphone or '—' }}</dd>
+              <dt>Servicio</dt><dd>{{ reserva.precio_servicio|currency }}</dd>
+              {% if reserva.recargo_domicilio %}<dt>Domicilio</dt><dd>{{ reserva.recargo_domicilio|currency }}</dd>{% endif %}
+              <dt>Total</dt><dd class="fw-medium">{{ reserva.total|currency }}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

@@ -1,60 +1,54 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, vacio, csrf %}
 
 {% block title %}Usuarios{% endblock %}
 
+{% set ROLES = {'ADMIN': ('Administración', 'pill-confirmado'), 'MANICURISTA': ('Manicurista', 'pill-gold'), 'CLIENTE': ('Clienta', 'pill-neutral')} %}
+
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<div class="page">
+  <div class="container">
+    {% call page_head('Administración', 'Usuarios', 'Equipo del spa y clientas registradas.') %}
+      <a href="{{ url_for('admin.nuevo_usuario') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i>Nuevo usuario</a>
+    {% endcall %}
 
-<div class="container mt-5">
-    <h2 class="text-center mb-4" style="color:#d147a3;">👥 Usuarios</h2>
-
-    <!-- Botón para crear nuevo usuario -->
-    <div class="text-end mb-4">
-        <a href="{{ url_for('admin.nuevo_usuario') }}" class="btn btn-primary btn-sm btn-add">
-            ➕ Nuevo Usuario
-        </a>
-    </div>
-
-    <!-- Tabla de usuarios -->
-    <div class="table-responsive">
-        <table class="table table-hover align-middle text-center user-table">
-            <thead class="table-primary">
-                <tr>
-                    <th>Nombre</th>
-                    <th>Email</th>
-                    <th>Teléfono</th>
-                    <th>Rol</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for u in usuarios %}
-                <tr>
-                    <td>{{ u.name }}</td>
-                    <td>{{ u.email }}</td>
-                    <td>{{ u.cellphone or '-' }}</td>
-                    <td>
-                        {% if u.role.name == 'ADMIN' %}
-                          <span class="badge bg-danger">{{ u.role.name }}</span>
-                        {% elif u.role.name == 'MANICURISTA' %}
-                          <span class="badge bg-warning text-dark">{{ u.role.name }}</span>
-                        {% elif u.role.name == 'CLIENTE' %}
-                          <span class="badge bg-success">{{ u.role.name }}</span>
-                        {% endif %}
-
-                    </td>
-                    <td>
-                        <a href="{{ url_for('admin.editar_usuario', id=u.id) }}" class="btn btn-outline-primary btn-sm">✏️ Editar</a>
-                        <a href="{{ url_for('admin.eliminar_usuario', id=u.id) }}" class="btn btn-outline-danger btn-sm">🗑️ Eliminar</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
+    <div class="card-yq">
+      {% if usuarios %}
+      <div class="table-responsive">
+        <table class="table-yq">
+          <thead><tr><th>Nombre</th><th>Contacto</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            {% for u in usuarios %}
+              {% set rol = ROLES.get(u.role.name, (u.role.name, 'pill-neutral')) %}
+              <tr class="{% if not u.activo %}row-muted{% endif %}">
+                <td><div class="d-flex align-items-center gap-2"><span class="avatar">{{ u.name[:1]|upper }}</span><span class="fw-medium">{{ u.name }}</span></div></td>
+                <td>{{ u.email }}<span class="sub">{{ u.cellphone or '' }}</span></td>
+                <td><span class="pill {{ rol[1] }} no-dot">{{ rol[0] }}</span></td>
+                <td>{% if u.activo %}<span class="pill pill-finalizado">Activo</span>{% else %}<span class="pill pill-neutral">Inactivo</span>{% endif %}</td>
+                <td class="text-end text-nowrap">
+                  <a href="{{ url_for('admin.editar_usuario', id=u.id) }}" class="btn btn-ghost btn-sm"><i class="bi bi-pencil"></i>Editar</a>
+                  {% if u.activo %}
+                    {% if u.id != current_user.id %}
+                    <form method="POST" action="{{ url_for('admin.eliminar_usuario', id=u.id) }}" class="d-inline"
+                          onsubmit="return confirm('¿Eliminar a {{ u.name }}? Si tiene reservas, solo se desactivará.');">
+                      {{ csrf() }}<button type="submit" class="btn btn-danger-soft btn-sm" aria-label="Eliminar a {{ u.name }}"><i class="bi bi-trash3"></i></button>
+                    </form>
+                    {% endif %}
+                  {% else %}
+                    <form method="POST" action="{{ url_for('admin.activar_usuario', id=u.id) }}" class="d-inline">
+                      {{ csrf() }}<button type="submit" class="btn btn-outline-primary btn-sm">Activar</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
         </table>
+      </div>
+      {% else %}
+        {{ vacio('people', 'No hay usuarios registrados') }}
+      {% endif %}
     </div>
-
-    {% if usuarios|length == 0 %}
-    <p class="text-center mt-3">No hay usuarios registrados.</p>
-    {% endif %}
+  </div>
 </div>
 {% endblock %}

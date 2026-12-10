@@ -1,0 +1,17 @@
+{% extends "emails/base.html" %}
+{% block preheader %}{{ r.service.nombre }} · {{ r.date|fecha_larga }}{% endblock %}
+{% block titulo %}{% if e == 'CONFIRMADO' %}¡Tu cita está confirmada!{% elif e == 'RECHAZADO' %}No pudimos confirmar tu cita{% else %}Gracias por visitarnos{% endif %}{% endblock %}
+{% block cuerpo %}
+<p>Hola, {{ r.client.name.split()[0] }}.</p>
+{% if e == 'CONFIRMADO' %}
+  <p>{{ r.manicurista.name.split()[0] }} confirmó tu cita. Te esperamos{% if r.es_domicilio %} en la dirección que nos indicaste{% endif %}.</p>
+  {% include "emails/_detalle.html" %}
+{% elif e == 'RECHAZADO' %}
+  <p>Lo sentimos: no podremos atenderte en el horario que elegiste. Puedes reservar otro día u hora, o escribirnos por WhatsApp y te ayudamos a encontrar un espacio.</p>
+  {% include "emails/_detalle.html" %}
+{% else %}
+  <p>Fue un gusto atenderte. Esperamos que disfrutes tus uñas tanto como nosotras disfrutamos hacerlas.</p>
+  <p>Si quieres, comparte una foto en Instagram y etiquétanos en <a href="https://www.instagram.com/yuryquevedonails/" style="color:#94606b;">@yuryquevedonails</a>.</p>
+{% endif %}
+{% endblock %}
+{% block boton %}{% if e == 'RECHAZADO' %}Reservar otro horario{% elif e == 'FINALIZADO' %}Reservar mi próxima cita{% else %}Ver mis citas{% endif %}{% endblock %}

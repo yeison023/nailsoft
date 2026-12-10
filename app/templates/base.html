@@ -2,90 +2,147 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>NailSoft</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="description" content="Yury Quevedo Nails: manicura, uñas en gel, semipermanente y nail art. Reserva tu cita en línea.">
+    <meta name="theme-color" content="#fdf9f6">
+    <title>{% block title %}Spa de uñas{% endblock %} · Yury Quevedo Nails</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/favicon-180.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-
-
+    {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 
-<nav class="navbar navbar-expand-lg navbar-spa shadow-sm">
-    <div class="container-fluid">
-        <!-- Logo / Nombre -->
-        <a class="navbar-brand fw-bold" href="{{ url_for('public.index') }}">
-            💅 NailSoft
-        </a>
+{% macro nav_link(endpoint, label, icon) -%}
+    <li class="nav-item"><a class="nav-link {% if request.endpoint == endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}"
+        {% if request.endpoint == endpoint %}aria-current="page"{% endif %}><i class="bi bi-{{ icon }}"></i>{{ label }}</a></li>
+{%- endmacro %}
 
-        <!-- Botón responsive -->
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNailSoft">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <!-- Contenido -->
-        <div class="collapse navbar-collapse" id="navbarNailSoft">
-            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-
-                {% if current_user.is_authenticated %}
-
-                    {% if current_user.role == RoleEnum.ADMIN %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('admin.dashboard') }}">📊 Dashboard</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('admin.servicios') }}">💅 Servicios</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('admin.usuarios') }}">👥 Usuarios</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('admin.reservas') }}">📅 Reservas</a>
-                        </li>
+<header class="site-nav">
+    <nav class="navbar navbar-expand-lg" aria-label="Principal">
+        <div class="container">
+            <a class="navbar-brand py-0" href="{{ url_for('public.index') }}">
+                <img src="{{ url_for('static', filename='img/logo-yq-nails.png') }}" alt="Yury Quevedo Nails" class="brand-logo">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav-principal"
+                    aria-controls="nav-principal" aria-expanded="false" aria-label="Abrir menú">
+                <i class="bi bi-list fs-3"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="nav-principal">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1 py-3 py-lg-0">
+                    {% if current_user.is_authenticated and current_user.role == RoleEnum.ADMIN %}
+                        {{ nav_link('admin.dashboard', 'Resumen', 'grid-1x2') }}
+                        {{ nav_link('admin.reservas', 'Reservas', 'calendar2-week') }}
+                        {{ nav_link('admin.servicios', 'Servicios', 'stars') }}
+                        {{ nav_link('admin.usuarios', 'Usuarios', 'people') }}
+                        {{ nav_link('admin.ajustes', 'Reglas', 'sliders') }}
+                    {% elif current_user.is_authenticated and current_user.role == RoleEnum.MANICURISTA %}
+                        {{ nav_link('manicurist.agenda', 'Mi agenda', 'calendar2-week') }}
+                    {% elif current_user.is_authenticated %}
+                        {{ nav_link('client.mis_reservas', 'Mis citas', 'bookmark-heart') }}
+                        {{ nav_link('client.calendario', 'Calendario', 'calendar3') }}
+                    {% else %}
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.index') }}#nosotros">Nosotras</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.index') }}#servicios">Servicios</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('public.trabajos') }}">Trabajos</a></li>
                     {% endif %}
 
-                    {% if current_user.role.name == 'MANICURISTA' %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('manicurist.agenda') }}">📖 Mi agenda</a>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.role == RoleEnum.CLIENTE %}
+                            <li class="nav-item ms-lg-2 my-2 my-lg-0"><a class="btn btn-primary btn-sm" href="{{ url_for('client.reserve') }}">Reservar cita</a></li>
+                        {% endif %}
+                        <li class="nav-item dropdown ms-lg-2">
+                            <button class="user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="avatar">{{ current_user.name[:1]|upper }}</span>
+                                <span>{{ current_user.name.split()[0] }}</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li class="px-3 py-2 small text-2">{{ current_user.email }}</li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form method="POST" action="{{ url_for('auth.logout') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i>Cerrar sesión</button>
+                                    </form>
+                                </li>
+                            </ul>
                         </li>
+                    {% else %}
+                        <li class="nav-item ms-lg-2"><a class="nav-link" href="{{ url_for('auth.login') }}">Ingresar</a></li>
+                        <li class="nav-item ms-lg-1 my-2 my-lg-0"><a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Reservar cita</a></li>
                     {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
 
-                    {% if current_user.role.name == 'CLIENTE' %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('client.reserve') }}">➕ Reservar</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ url_for('client.mis_reservas') }}">🗂 Mis reservas</a>
-                        </li>
-                    {% endif %}
+<main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, msg in messages %}
+                    {% set cat = 'warning' if category == 'message' else category %}
+                    <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+                        <i class="bi bi-{{ {'success': 'check-circle', 'danger': 'exclamation-circle', 'warning': 'exclamation-triangle'}.get(cat, 'info-circle') }}"></i>
+                        <div>{{ msg }}</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
 
-                    <li class="nav-item">
-                        <a class="btn btn-outline-danger btn-sm ms-lg-3"
-                           href="{{ url_for('auth.logout') }}">
-                            🚪 Cerrar sesión
-                        </a>
-                    </li>
+    {% block content %}{% endblock %}
+</main>
 
-                {% else %}
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('auth.login') }}">🔐 Login</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="btn btn-spa ms-lg-2"
-                           href="{{ url_for('auth.register') }}">
-                            ✨ Registro
-                        </a>
-                    </li>
-                {% endif %}
-            </ul>
+{% block footer %}
+<footer class="site-footer">
+    <div class="container">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-4 text-center text-md-start">
+                <img src="{{ url_for('static', filename='img/logo-yq-nails.png') }}" alt="Yury Quevedo Nails" class="footer-logo">
+            </div>
+            <div class="col-md-4 text-center">
+                {% for linea in horario_spa() %}<div{% if not loop.first %} class="mt-1"{% endif %}><i class="bi bi-clock"></i>{{ linea }}</div>{% endfor %}
+                <div class="mt-1"><i class="bi bi-house-heart"></i>{{ 'En el spa o a domicilio' if reglas_spa().permite_domicilio else 'En el spa' }}</div>
+            </div>
+            <div class="col-md-4 text-center text-md-end">
+                <div class="social d-flex gap-2 justify-content-center justify-content-md-end mb-2">
+                    <a href="https://wa.me/573028587134" target="_blank" rel="noopener" class="social-link">
+                        <i class="bi bi-whatsapp"></i><span>+57 302 858 7134</span></a>
+                    <a href="https://www.instagram.com/yuryquevedonails/" target="_blank" rel="noopener" class="social-link">
+                        <i class="bi bi-instagram"></i><span>@yuryquevedonails</span></a>
+                </div>
+                <div class="small">© {{ anio_actual }} Yury Quevedo Nails</div>
+            </div>
         </div>
     </div>
-</nav>
+</footer>
+{% endblock %}
 
-
-<hr>
-
-{% block content %}{% endblock %}
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Token CSRF para las peticiones fetch() (cabecera X-CSRFToken).
+    window.CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]').content;
+    window.postJSON = function (url, data) {
+        return fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
+            body: JSON.stringify(data)
+        }).then(async (r) => {
+            const body = await r.json().catch(() => ({}));
+            if (!r.ok || body.ok === false) throw new Error(body.error || 'No se pudo completar la acción.');
+            return body;
+        });
+    };
+</script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

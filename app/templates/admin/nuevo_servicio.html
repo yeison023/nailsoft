@@ -1,20 +1,36 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, csrf %}
 
-{% block title %}Nuevo Servicio{% endblock %}
+{% block title %}Nuevo servicio{% endblock %}
 
 {% block content %}
-<h2>Nuevo Servicio</h2>
-
-<form method="POST">
-    <label>Nombre</label>
-    <input type="text" name="nombre" required>
-
-    <label>Precio</label>
-    <input type="number" name="precio" required>
-
-    <label>Duración (min)</label>
-    <input type="number" name="duracion" required>
-
-    <button type="submit">Guardar</button>
-</form>
+<div class="page">
+  <div class="container">
+    {{ page_head('Servicios', 'Nuevo servicio') }}
+    <div class="row"><div class="col-lg-7">
+      <form method="POST" class="card-yq" enctype="multipart/form-data">
+        {{ csrf() }}
+        <div class="card-yq-body p-4">
+          <div class="mb-3"><label for="nombre" class="form-label">Nombre del servicio</label>
+            <input type="text" class="form-control" name="nombre" id="nombre" required value="{{ form.get('nombre', '') }}" placeholder="Ej.: Semipermanente con diseño"></div>
+          <div class="row g-3">
+            <div class="col-sm-6"><label for="precio" class="form-label">Precio</label>
+              <div class="input-group"><span class="input-group-text">$</span>
+                <input type="number" class="form-control" name="precio" id="precio" min="0" step="100" required value="{{ form.get('precio', '') }}"></div>
+              <div class="form-text">En pesos colombianos, sin decimales.</div></div>
+            <div class="col-sm-6"><label for="duracion" class="form-label">Duración</label>
+              <div class="input-group"><input type="number" class="form-control" name="duracion" id="duracion" min="5" max="780" required value="{{ form.get('duracion', '') }}">
+                <span class="input-group-text">min</span></div>
+              <div class="form-text">Define la hora de fin de cada cita.</div></div>
+          </div>
+          {% include "admin/_imagen_servicio.html" %}
+        </div>
+        <div class="card-yq-foot d-flex justify-content-end gap-2">
+          <a href="{{ url_for('admin.servicios') }}" class="btn btn-outline-primary">Cancelar</a>
+          <button type="submit" class="btn btn-primary">Crear servicio</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+</div>
 {% endblock %}

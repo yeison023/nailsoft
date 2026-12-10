@@ -1,111 +1,103 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head %}
 
-{% block title %}Dashboard{% endblock %}
+{% block title %}Resumen{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<div class="page">
+  <div class="container">
+    {% call page_head('Administración', 'Resumen del spa', 'Actividad y facturación de ' ~ anio ~ '.') %}
+      <form method="GET" class="d-flex align-items-center gap-2">
+        <label for="anio" class="form-label mb-0 text-2">Año</label>
+        <select id="anio" name="anio" class="form-select" style="width:7.5rem" onchange="this.form.submit()">
+          {% for a in anios %}<option value="{{ a }}" {% if a == anio %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+      </form>
+    {% endcall %}
 
-<div class="container mt-5">
-    <h1 class="text-center mb-4" style="color:#d147a3;">📊 Panel de Administración</h1>
-
-    <!-- Estadísticas rápidas -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
-            <div class="card shadow-lg rounded-4 p-4 stat-card">
-                <h4>👥 Usuarios</h4>
-                <p class="display-6">{{ total_users }}</p>
-            </div>
+    <div class="row g-3 mb-4">
+      {% for etiqueta, valor, icono, enlace in [
+          ('Reservas ' ~ anio, total_reservations, 'calendar2-check', url_for('admin.reservas')),
+          ('Ingresos ' ~ anio, income_per_month|sum|currency, 'cash-stack', None),
+          ('Servicios activos', total_services, 'stars', url_for('admin.servicios')),
+          ('Usuarios activos', total_users, 'people', url_for('admin.usuarios'))] %}
+        <div class="col-sm-6 col-xl-3">
+          <div class="card-yq stat h-100">
+            <div class="label"><i class="bi bi-{{ icono }}"></i>{{ etiqueta }}</div>
+            <div class="value-num tabular">{{ valor }}</div>
+            {% if enlace %}<a href="{{ enlace }}" class="small">Ver detalle</a>{% else %}<span class="small text-2">Citas finalizadas</span>{% endif %}
+          </div>
         </div>
-        <div class="col-md-4">
-            <div class="card shadow-lg rounded-4 p-4 stat-card">
-                <h4>💅 Servicios</h4>
-                <p class="display-6">{{ total_services }}</p>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card shadow-lg rounded-4 p-4 stat-card">
-                <h4>📅 Reservas</h4>
-                <p class="display-6">{{ total_reservations }}</p>
-            </div>
-        </div>
+      {% endfor %}
     </div>
 
-    <!-- Navegación interna -->
-    <div class="text-center mb-5">
-        <a href="{{ url_for('admin.servicios') }}" class="btn btn-outline-primary me-2">Servicios</a>
-        <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-primary me-2">Usuarios</a>
-        <a href="{{ url_for('admin.reservas') }}" class="btn btn-outline-primary">Reservas</a>
-    </div>
-
-    <!-- Gráficos -->
-    <div class="row g-4">
-        <div class="col-md-6">
-            <div class="card shadow-lg rounded-4 p-4 chart-card">
-                <h5 class="text-center mb-3">Servicios atendidos por mes</h5>
-                <canvas id="servicesChart"></canvas>
-            </div>
+    <div class="card-yq">
+      <div class="card-yq-head flex-wrap">
+        <div><h2>Actividad por mes</h2><div class="small text-2" id="chart-desc">Citas activas (sin rechazadas)</div></div>
+        <div class="seg" role="group" aria-label="Métrica">
+          <button type="button" data-serie="citas" aria-pressed="true">Citas</button>
+          <button type="button" data-serie="ingresos" aria-pressed="false">Ingresos</button>
         </div>
-        <div class="col-md-6">
-            <div class="card shadow-lg rounded-4 p-4 chart-card">
-                <h5 class="text-center mb-3">Ingresos por mes</h5>
-                <canvas id="incomeChart"></canvas>
-            </div>
-        </div>
+      </div>
+      <div class="card-yq-body">
+        <div class="chart-box"><canvas id="chart" aria-label="Gráfica de actividad por mes" role="img"></canvas></div>
+        <details class="table-view mt-3">
+          <summary>Ver como tabla</summary>
+          <div class="table-responsive mt-2">
+            <table class="table-yq">
+              <thead><tr><th>Mes</th><th class="num">Citas</th><th class="num">Ingresos</th></tr></thead>
+              <tbody>
+                {% for m in months %}
+                  <tr><td>{{ m }}</td><td class="num">{{ services_per_month[loop.index0] }}</td><td class="num">{{ income_per_month[loop.index0]|currency }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
     </div>
+  </div>
 </div>
+{% endblock %}
 
-<!-- Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-    // Datos de ejemplo que debes pasar desde Flask
-    const months = {{ months|tojson }};
-    const servicesData = {{ services_per_month|tojson }};
-    const incomeData = {{ income_per_month|tojson }};
+(function () {
+  const meses = {{ months|tojson }};
+  const series = {
+    citas: { datos: {{ services_per_month|tojson }}, desc: 'Citas activas (sin rechazadas)', fmt: (v) => v + (v === 1 ? ' cita' : ' citas') },
+    ingresos: { datos: {{ income_per_month|tojson }}, desc: 'Ingresos de citas finalizadas (COP)', fmt: (v) => '$' + v.toLocaleString('es-CO') },
+  };
+  const COLOR = '#b85a72';
+  Chart.defaults.font.family = 'Jost, system-ui, sans-serif';
+  Chart.defaults.color = '#7a666a';
 
-    // Chart servicios
-    new Chart(document.getElementById('servicesChart'), {
-        type: 'bar',
-        data: {
-            labels: months,
-            datasets: [{
-                label: 'Servicios',
-                data: servicesData,
-                backgroundColor: 'rgba(209, 71, 163, 0.7)',
-                borderRadius: 8
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true }
-            }
-        }
-    });
+  let actual = 'citas';
+  const chart = new Chart(document.getElementById('chart'), {
+    type: 'bar',
+    data: { labels: meses, datasets: [{ data: series.citas.datos, backgroundColor: COLOR, hoverBackgroundColor: '#9c4a60',
+      maxBarThickness: 24, borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'bottom' }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { backgroundColor: '#3f2e31', padding: 10, displayColors: false,
+          callbacks: { label: (c) => series[actual].fmt(c.parsed.y) } } },
+      scales: {
+        x: { grid: { display: false }, border: { color: '#eadcd8' } },
+        y: { beginAtZero: true, grid: { color: '#f3e9e6' }, border: { display: false },
+          ticks: { precision: 0, callback: (v) => actual === 'ingresos' ? '$' + Number(v).toLocaleString('es-CO') : v } },
+      },
+    },
+  });
 
-    // Chart ingresos
-    new Chart(document.getElementById('incomeChart'), {
-        type: 'line',
-        data: {
-            labels: months,
-            datasets: [{
-                label: 'Ingresos (COP)',
-                data: incomeData,
-                fill: true,
-                backgroundColor: 'rgba(241, 123, 177,0.2)',
-                borderColor: 'rgba(209, 71, 163, 1)',
-                tension: 0.3,
-                borderWidth: 3,
-                pointBackgroundColor: 'rgba(209, 71, 163, 1)'
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true }
-            }
-        }
-    });
+  document.querySelectorAll('[data-serie]').forEach((b) => b.addEventListener('click', () => {
+    actual = b.dataset.serie;
+    document.querySelectorAll('[data-serie]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    document.getElementById('chart-desc').textContent = series[actual].desc;
+    chart.data.datasets[0].data = series[actual].datos;
+    chart.update();
+  }));
+})();
 </script>
 {% endblock %}
